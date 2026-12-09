@@ -1,0 +1,13 @@
+{
+  "name": "lil-guys-playtest",
+  "private": true,
+  "scripts": {
+    "start": "node server/server.js",
+    "server": "node server/server.js",
+    "test": "node --test tests/"
+  },
+  "dependencies": {
+    "three": "0.180.0",
+    "ws": "^8.23.1"
+  }
+}

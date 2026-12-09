@@ -1,0 +1,528 @@
+{
+  "schemaVersion": 1,
+  "batch": "building-cards-001",
+  "notes": [
+    "All buildings are Any-faction because no faction was supplied for most entries.",
+    "Recurring effects resolve at the start of the building owner's turn.",
+    "Luck-related abilities are stored as pending metadata and are not active until the Luck rules are implemented.",
+    "Artwork is stored under art/buildings and referenced by relative paths."
+  ],
+  "cards": [
+    {
+      "id": "building-castle",
+      "name": "Castle",
+      "faction": "any",
+      "type": "building",
+      "cost": 1,
+      "description": "+5 health to the monster in this lane.",
+      "art": "art/buildings/building-castle.png",
+      "effects": [
+        {
+          "type": "laneHealth",
+          "amount": 5
+        }
+      ]
+    },
+    {
+      "id": "building-headstone",
+      "name": "Headstone",
+      "faction": "any",
+      "type": "building",
+      "cost": 1,
+      "description": "When a monster in this lane is defeated, return it to its owner's hand.",
+      "art": "art/buildings/building-headstone.png",
+      "effects": [
+        {
+          "type": "returnDeadMonster"
+        }
+      ]
+    },
+    {
+      "id": "building-igloo",
+      "name": "Igloo",
+      "faction": "any",
+      "type": "building",
+      "cost": 1,
+      "description": "Once per turn, reroll your magic die.",
+      "art": "art/buildings/building-igloo.png",
+      "effects": [
+        {
+          "type": "rerollDie",
+          "oncePerTurn": true
+        }
+      ]
+    },
+    {
+      "id": "building-box",
+      "name": "Box",
+      "faction": "any",
+      "type": "building",
+      "cost": 1,
+      "description": "Once per turn, move or swap the monster in this lane with one of your other lanes.",
+      "art": "art/buildings/building-box.png",
+      "effects": [
+        {
+          "type": "rearrangeLaneMonster",
+          "oncePerTurn": true
+        }
+      ]
+    },
+    {
+      "id": "building-birdhouse",
+      "name": "Birdhouse",
+      "faction": "any",
+      "type": "building",
+      "cost": 1,
+      "description": "Smacks in this lane cost 1 less magic.",
+      "art": "art/buildings/building-birdhouse.png",
+      "effects": [
+        {
+          "type": "laneSmackCost",
+          "amount": -1
+        }
+      ]
+    },
+    {
+      "id": "building-arcade",
+      "name": "Arcade",
+      "faction": "any",
+      "type": "building",
+      "cost": 1,
+      "description": "Smacks in the opposing lane cost 1 more magic.",
+      "art": "art/buildings/building-arcade.png",
+      "effects": [
+        {
+          "type": "opposingLaneSmackCost",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "building-scarecrow",
+      "name": "Scarecrow",
+      "faction": "any",
+      "type": "building",
+      "cost": 1,
+      "description": "At the start of your turn, deal 1 damage to the opposing lane; if it is empty, damage the opposing wizard.",
+      "art": "art/buildings/building-scarecrow.png",
+      "effects": [
+        {
+          "type": "damageOpposingLaneEachTurn",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "building-willow",
+      "name": "Willow",
+      "faction": "any",
+      "type": "building",
+      "cost": 1,
+      "description": "At the start of your turn, the monster in this lane gains 1 health.",
+      "art": "art/buildings/building-willow.png",
+      "effects": [
+        {
+          "type": "laneHealthEachTurn",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "building-toji",
+      "name": "To-ji",
+      "faction": "any",
+      "type": "building",
+      "cost": 2,
+      "description": "When a monster in this lane is defeated, heal your wizard for 5.",
+      "art": "art/buildings/building-toji.png",
+      "effects": [
+        {
+          "type": "healHeroOnLaneMonsterDeath",
+          "amount": 5
+        }
+      ]
+    },
+    {
+      "id": "building-windmill",
+      "name": "Windmill",
+      "faction": "any",
+      "type": "building",
+      "cost": 1,
+      "description": "Once per turn, choose any monster to take 2 damage.",
+      "art": "art/buildings/building-windmill.png",
+      "effects": [
+        {
+          "type": "damageAnyMonster",
+          "amount": 2,
+          "oncePerTurn": true
+        }
+      ]
+    },
+    {
+      "id": "building-cauldron",
+      "name": "Cauldron",
+      "faction": "any",
+      "type": "building",
+      "cost": 1,
+      "description": "At the start of your turn, deal 1 damage to the opposing wizard.",
+      "art": "art/buildings/building-cauldron.png",
+      "effects": [
+        {
+          "type": "damageEnemyHeroEachTurn",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "building-white-tree",
+      "name": "White Tree",
+      "faction": "any",
+      "type": "building",
+      "cost": 1,
+      "description": "Luck-roll ability pending: rolling a 6 while defending this lane deals 3 damage to the attacking monster.",
+      "art": "art/buildings/building-white-tree.png",
+      "effects": [
+        {
+          "type": "whiteTreeLuckTrigger",
+          "amount": 3,
+          "implementationStatus": "deferred"
+        }
+      ]
+    },
+    {
+      "id": "building-door",
+      "name": "Door",
+      "faction": "any",
+      "type": "building",
+      "cost": 3,
+      "description": "At the start of your turn, draw an extra card.",
+      "art": "art/buildings/building-door.png",
+      "effects": [
+        {
+          "type": "drawAtTurnStart",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "building-stasis-tube",
+      "name": "Stasis Tube",
+      "faction": "any",
+      "type": "building",
+      "cost": 3,
+      "description": "When a monster in this lane is defeated, move it to an empty adjacent lane with 1 attack and 1 health.",
+      "art": "art/buildings/building-stasis-tube.png",
+      "effects": [
+        {
+          "type": "moveDeadMonsterAdjacent",
+          "attack": 1,
+          "health": 1
+        }
+      ]
+    },
+    {
+      "id": "building-cabin",
+      "name": "Cabin",
+      "faction": "any",
+      "type": "building",
+      "cost": 2,
+      "description": "Luck-roll ability pending: damage prevented by a luck roll in this lane is dealt back to the attacker.",
+      "art": "art/buildings/building-cabin.png",
+      "effects": [
+        {
+          "type": "reflectLuckBlockedDamage",
+          "implementationStatus": "deferred"
+        }
+      ]
+    },
+    {
+      "id": "building-grass-cathedral",
+      "name": "Grass Cathedral",
+      "faction": "any",
+      "type": "building",
+      "cost": 2,
+      "description": "Luck-roll ability pending: draw a card when a monster in this lane blocks with a luck roll.",
+      "art": "art/buildings/building-grass-cathedral.png",
+      "effects": [
+        {
+          "type": "drawOnLuckBlock",
+          "implementationStatus": "deferred"
+        }
+      ]
+    },
+    {
+      "id": "building-furnace",
+      "name": "Furnace",
+      "faction": "any",
+      "type": "building",
+      "cost": 2,
+      "description": "When an attack hits this empty lane, redirect its damage to adjacent lanes instead of your wizard.",
+      "art": "art/buildings/building-furnace.png",
+      "effects": [
+        {
+          "type": "redirectEmptyLaneDamageAdjacent"
+        }
+      ]
+    },
+    {
+      "id": "building-magic-8-tower",
+      "name": "Magic 8 Tower",
+      "faction": "any",
+      "type": "building",
+      "cost": 1,
+      "description": "The monster in this lane gains 2 attack for each adjacent friendly monster.",
+      "art": "art/buildings/building-magic-8-tower.png",
+      "effects": [
+        {
+          "type": "attackPerAdjacentMonster",
+          "amount": 2
+        }
+      ]
+    },
+    {
+      "id": "building-statue",
+      "name": "Statue",
+      "faction": "any",
+      "type": "building",
+      "cost": 3,
+      "description": "The monster in this lane gains 1 attack for each friendly monster in play.",
+      "art": "art/buildings/building-statue.png",
+      "effects": [
+        {
+          "type": "attackPerFriendlyMonster",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "building-tackle-shop",
+      "name": "Tackle Shop",
+      "faction": "any",
+      "type": "building",
+      "cost": 1,
+      "description": "A monster from any faction may be played into this lane.",
+      "art": "art/buildings/building-tackle-shop.png",
+      "effects": [
+        {
+          "type": "allowAnyFactionMonster"
+        }
+      ]
+    },
+    {
+      "id": "building-shipwreck",
+      "name": "Shipwreck",
+      "faction": "any",
+      "type": "building",
+      "cost": 3,
+      "description": "Your Aquatic monsters gain +5 attack and +5 health.",
+      "art": "art/buildings/building-shipwreck.png",
+      "effects": [
+        {
+          "type": "buffFactionMonsters",
+          "faction": "aquatic",
+          "attack": 5,
+          "health": 5
+        }
+      ]
+    },
+    {
+      "id": "building-obelisk",
+      "name": "Obelisk",
+      "faction": "any",
+      "type": "building",
+      "cost": 2,
+      "description": "At the start of your turn, the opponent has 1 less magic on their next turn.",
+      "art": "art/buildings/building-obelisk.png",
+      "effects": [
+        {
+          "type": "reduceOpponentMagicEachTurn",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "building-rose",
+      "name": "Rose",
+      "faction": "any",
+      "type": "building",
+      "cost": 2,
+      "description": "Luck ability pending: ignore luck effects in opposing lanes.",
+      "art": "art/buildings/building-rose.png",
+      "effects": [
+        {
+          "type": "ignoreOpposingLaneLuck",
+          "implementationStatus": "deferred"
+        }
+      ]
+    },
+    {
+      "id": "building-palm",
+      "name": "Palm",
+      "faction": "any",
+      "type": "building",
+      "cost": 3,
+      "description": "At the start of your turn, gain 1 magic.",
+      "art": "art/buildings/building-palm.png",
+      "effects": [
+        {
+          "type": "bonusMagicEachTurn",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "building-mushroom",
+      "name": "Mushroom",
+      "faction": "any",
+      "type": "building",
+      "cost": 2,
+      "description": "The monster in this lane gains 1 health for each monster in play.",
+      "art": "art/buildings/building-mushroom.png",
+      "effects": [
+        {
+          "type": "healthPerMonsterInPlay",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "building-cactus",
+      "name": "Cactus",
+      "faction": "any",
+      "type": "building",
+      "cost": 2,
+      "description": "The monster in this lane gains +1 attack and +1 health for each friendly monster in play.",
+      "art": "art/buildings/building-cactus.png",
+      "effects": [
+        {
+          "type": "statsPerFriendlyMonster",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "building-shrine",
+      "name": "Shrine",
+      "faction": "any",
+      "type": "building",
+      "cost": 3,
+      "description": "Luck modifier pending: your Spirit monsters gain +1 luck.",
+      "art": "art/buildings/building-shrine.png",
+      "effects": [
+        {
+          "type": "factionLuck",
+          "faction": "spirit",
+          "amount": 1,
+          "implementationStatus": "deferred"
+        }
+      ]
+    },
+    {
+      "id": "building-corpse-flower",
+      "name": "Corpse Flower",
+      "faction": "any",
+      "type": "building",
+      "cost": 2,
+      "description": "The monster in this lane gains 1 health for each damage your wizard has taken.",
+      "art": "art/buildings/building-corpse-flower.png",
+      "effects": [
+        {
+          "type": "healthPerHeroDamageTaken",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "building-ufo",
+      "name": "UFO",
+      "faction": "any",
+      "type": "building",
+      "cost": 2,
+      "description": "The monster in this lane takes damage that would hit your wizard through your unoccupied lanes.",
+      "art": "art/buildings/building-ufo.png",
+      "effects": [
+        {
+          "type": "redirectUnblockedDamageToLaneMonster"
+        }
+      ]
+    },
+    {
+      "id": "building-pyramid",
+      "name": "Pyramid",
+      "faction": "any",
+      "type": "building",
+      "cost": 2,
+      "description": "Your wizard gains 10 health.",
+      "art": "art/buildings/building-pyramid.png",
+      "effects": [
+        {
+          "type": "heroHealthOnPlay",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "building-potion-stall",
+      "name": "Potion Stall",
+      "faction": "any",
+      "type": "building",
+      "cost": 3,
+      "description": "At the start of your turn, each of your Forest monsters gains 1 health.",
+      "art": "art/buildings/building-potion-stall.png",
+      "effects": [
+        {
+          "type": "factionHealthEachTurn",
+          "faction": "forest",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "building-moon",
+      "name": "Moon",
+      "faction": "any",
+      "type": "building",
+      "cost": 1,
+      "description": "The monster in this lane gains +3 attack and +3 health.",
+      "art": "art/buildings/building-moon.png",
+      "effects": [
+        {
+          "type": "laneStats",
+          "attack": 3,
+          "health": 3
+        }
+      ]
+    },
+    {
+      "id": "building-lighthouse",
+      "name": "Lighthouse",
+      "faction": "any",
+      "type": "building",
+      "cost": 1,
+      "description": "Luck modifier pending: the monster in this lane gains +1 luck.",
+      "art": "art/buildings/building-lighthouse.png",
+      "effects": [
+        {
+          "type": "laneLuck",
+          "amount": 1,
+          "implementationStatus": "deferred"
+        }
+      ]
+    },
+    {
+      "id": "building-well",
+      "name": "Well",
+      "faction": "any",
+      "type": "building",
+      "cost": 2,
+      "description": "At the start of your turn, heal your wizard for 1.",
+      "art": "art/buildings/building-well.png",
+      "effects": [
+        {
+          "type": "healHeroEachTurn",
+          "amount": 1
+        }
+      ]
+    }
+  ]
+}

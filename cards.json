@@ -1,0 +1,403 @@
+{
+  "rules": {
+    "deckSize": 25,
+    "maxCopies": 4,
+    "startingHealth": 30,
+    "startingHand": 5,
+    "lanes": 4,
+    "turnDraw": 1
+  },
+  "characters": [
+    {
+      "id": "gourd",
+      "name": "Gourd",
+      "passive": {
+        "type": "startHeal",
+        "amount": 1
+      },
+      "description": "At the start of each of your turns, heal your wizard for 1.",
+      "art": "art/wizards/gourd.png"
+    },
+    {
+      "id": "worm",
+      "name": "Worm",
+      "passive": {
+        "type": "carryUnusedMagic"
+      },
+      "description": "Unused magic carries over and is added to your next turn's roll.",
+      "art": "art/wizards/worm.png"
+    },
+    {
+      "id": "wizard",
+      "name": "Wizard",
+      "passive": {
+        "type": "bonusMagicOnRoll",
+        "amount": 1
+      },
+      "description": "Gain 1 extra magic whenever you roll for your turn.",
+      "art": "art/wizards/wizard.png"
+    },
+    {
+      "id": "banana",
+      "name": "Banana",
+      "passive": {
+        "type": "buffFriendlyMonstersAttackEachTurn",
+        "amount": 1
+      },
+      "description": "At the start of each of your turns, your monsters permanently gain 1 attack.",
+      "art": "art/wizards/banana.png"
+    },
+    {
+      "id": "dunce",
+      "name": "Dunce",
+      "passive": {
+        "type": "bonusMonsterLuckOnPlay",
+        "amount": 1
+      },
+      "description": "Your monsters permanently gain 1 Luck when played.",
+      "art": "art/wizards/dunce.png"
+    },
+    {
+      "id": "duck",
+      "name": "Duck",
+      "passive": {
+        "type": "buildingsCostZero"
+      },
+      "description": "Your buildings cost 0 magic to play.",
+      "art": "art/wizards/duck.png"
+    },
+    {
+      "id": "trucker",
+      "name": "Trucker",
+      "passive": {
+        "type": "ignoreMonsterFactions"
+      },
+      "description": "You may include monsters from any faction when building your deck.",
+      "art": "art/wizards/trucker.png"
+    }
+  ],
+  "factions": [
+    {
+      "id": "aquatic",
+      "name": "Aquatic",
+      "color": "#4c9bd6",
+      "deck": [
+        {
+          "card": "monster-cctv-001",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-005",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-008",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-009",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-011",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-012",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-014",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-017",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-018",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-031",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-032",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-037",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-043",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-044",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-045",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-050",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-053",
+          "count": 1
+        },
+        {
+          "card": "building-castle",
+          "count": 1
+        },
+        {
+          "card": "building-headstone",
+          "count": 1
+        },
+        {
+          "card": "building-igloo",
+          "count": 1
+        },
+        {
+          "card": "building-box",
+          "count": 1
+        },
+        {
+          "card": "spell-archery",
+          "count": 1
+        },
+        {
+          "card": "spell-double",
+          "count": 1
+        },
+        {
+          "card": "spell-sprout",
+          "count": 1
+        },
+        {
+          "card": "spell-bruised",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "forest",
+      "name": "Forest",
+      "color": "#5c9e61",
+      "deck": [
+        {
+          "card": "monster-cctv-002",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-003",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-004",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-007",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-013",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-020",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-024",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-025",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-026",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-028",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-029",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-030",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-038",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-039",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-041",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-047",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-048",
+          "count": 1
+        },
+        {
+          "card": "building-castle",
+          "count": 1
+        },
+        {
+          "card": "building-headstone",
+          "count": 1
+        },
+        {
+          "card": "building-igloo",
+          "count": 1
+        },
+        {
+          "card": "building-box",
+          "count": 1
+        },
+        {
+          "card": "spell-archery",
+          "count": 1
+        },
+        {
+          "card": "spell-double",
+          "count": 1
+        },
+        {
+          "card": "spell-sprout",
+          "count": 1
+        },
+        {
+          "card": "spell-bruised",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "spirit",
+      "name": "Spirit",
+      "color": "#9a79c6",
+      "deck": [
+        {
+          "card": "monster-cctv-006",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-010",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-015",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-016",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-019",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-021",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-022",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-023",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-027",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-033",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-034",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-035",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-036",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-040",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-042",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-046",
+          "count": 1
+        },
+        {
+          "card": "monster-cctv-049",
+          "count": 1
+        },
+        {
+          "card": "building-castle",
+          "count": 1
+        },
+        {
+          "card": "building-headstone",
+          "count": 1
+        },
+        {
+          "card": "building-igloo",
+          "count": 1
+        },
+        {
+          "card": "building-box",
+          "count": 1
+        },
+        {
+          "card": "spell-archery",
+          "count": 1
+        },
+        {
+          "card": "spell-double",
+          "count": 1
+        },
+        {
+          "card": "spell-sprout",
+          "count": 1
+        },
+        {
+          "card": "spell-bruised",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "cards": []
+}

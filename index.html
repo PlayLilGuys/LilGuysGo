@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f0f0f0">
+  <title>Lil' Guys - Card Game Playtest</title>
+  <link href="https://fonts.googleapis.com/css?family=Archivo+Black&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./node_modules/three/build/three.module.js",
+        "three/addons/": "./node_modules/three/examples/jsm/"
+      }
+    }
+  </script>
+  <script defer src="game-engine.js"></script>
+  <script defer src="card-catalog.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div id="scene-host" aria-hidden="true"></div>
+  <main class="game-container">
+    <header class="site-header">
+      <h1>Lil' Guys</h1>
+    </header>
+
+    <section id="lobby" class="setup-panel screen-facing-setup lobby-panel" hidden>
+      <div class="section-heading">
+        <h2>Lobby</h2>
+      </div>
+      <div id="lobby-menu" class="lobby-menu">
+        <button id="create-room" class="field-btn start-button" type="button">Create Room</button>
+        <div class="lobby-join">
+          <input id="room-code-input" type="text" maxlength="8" autocomplete="off"
+            placeholder="ROOM CODE" aria-label="Room code">
+          <button id="join-room" class="field-btn start-button" type="button">Join Room</button>
+        </div>
+        <button id="play-local" class="field-btn" type="button">Play locally (hot-seat)</button>
+      </div>
+      <div id="lobby-room" class="lobby-room" hidden>
+        <p class="lobby-label">Room code</p>
+        <p id="room-code-display" class="room-code" aria-live="polite"></p>
+        <p id="lobby-status" class="lobby-status" role="status"></p>
+        <button id="leave-room" class="field-btn" type="button">Leave room</button>
+      </div>
+      <p id="lobby-error" class="error-message" role="alert"></p>
+    </section>
+
+    <section id="setup" class="setup-panel" hidden>
+      <div class="section-heading">
+        <h2>Match setup</h2>
+      </div>
+      <div class="setup-choices">
+        <div class="choice-card">
+          <span id="player-one-title" class="choice-number">PLAYER ONE</span>
+          <label class="faction-label" for="player-one-faction">Faction</label>
+          <select id="player-one-faction" aria-label="Player one faction"></select>
+          <label class="faction-label" for="player-one-character">Wizard</label>
+          <select id="player-one-character" aria-label="Player one wizard"></select>
+          <span id="player-one-details" class="choice-details"></span>
+          <button id="player-one-deck" class="deck-build-button" type="button"></button>
+        </div>
+        <div id="player-two-card" class="choice-card">
+          <span class="choice-number">PLAYER TWO</span>
+          <label class="faction-label" for="player-two-faction">Faction</label>
+          <select id="player-two-faction" aria-label="Player two faction"></select>
+          <label class="faction-label" for="player-two-character">Wizard</label>
+          <select id="player-two-character" aria-label="Player two wizard"></select>
+          <span id="player-two-details" class="choice-details"></span>
+          <button id="player-two-deck" class="deck-build-button" type="button"></button>
+        </div>
+      </div>
+      <button id="start-match" class="field-btn start-button">Start match</button>
+      <p id="setup-error" class="error-message" role="alert"></p>
+      <p id="setup-status" class="lobby-status" role="status"></p>
+    </section>
+
+    <section id="match" class="match-screen" hidden>
+      <div id="winner-banner" class="winner-banner" hidden></div>
+
+      <div class="main-content">
+        <section class="left-panel" aria-label="Battle board and hand">
+          <div class="board-container">
+            <div id="board" class="board" aria-label="Four-lane battle board"></div>
+          </div>
+          <div class="bottom-game-bar">
+            <div class="hand-area">
+              <div class="hand-header">
+                <span id="hand-title">Hand</span>
+                <span id="hand-count"></span>
+              </div>
+              <div id="hand" class="hand-cards" aria-label="Active player's hand"></div>
+            </div>
+            <div class="field-controls">
+              <button id="roll-dice" class="field-btn" type="button" aria-label="Roll Magic">Roll Magic</button>
+              <button id="use-smack" class="field-btn smack-action" type="button">Use Smack</button>
+              <button id="end-turn" class="field-btn" type="button">End Turn</button>
+              <button id="new-match" class="field-btn secondary-button" type="button">End Game</button>
+            </div>
+          </div>
+        </section>
+
+        <aside class="right-panel" aria-label="Player status">
+          <div id="character-panel" class="character-panel"></div>
+          <div id="game-message" class="combat-log" role="status" aria-live="polite"></div>
+          <section class="log-panel">
+            <h2>Battle log</h2>
+            <ol id="battle-log" class="battle-log"></ol>
+          </section>
+        </aside>
+      </div>
+    </section>
+    <p id="load-error" class="error-message page-error" role="alert"></p>
+
+    <div id="dice-container" class="dice-container" role="status" aria-live="polite" hidden>
+      <div id="dice" class="dice" aria-label="Rolling die">
+        <div class="dice-face one"><i class="dot center"></i></div>
+        <div class="dice-face two"><i class="dot top-left"></i><i class="dot bottom-right"></i></div>
+        <div class="dice-face three"><i class="dot top-left"></i><i class="dot center"></i><i class="dot bottom-right"></i></div>
+        <div class="dice-face four"><i class="dot top-left"></i><i class="dot top-right"></i><i class="dot bottom-left"></i><i class="dot bottom-right"></i></div>
+        <div class="dice-face five"><i class="dot top-left"></i><i class="dot top-right"></i><i class="dot center"></i><i class="dot bottom-left"></i><i class="dot bottom-right"></i></div>
+        <div class="dice-face six"><i class="dot top-left"></i><i class="dot top-right"></i><i class="dot middle-left"></i><i class="dot middle-right"></i><i class="dot bottom-left"></i><i class="dot bottom-right"></i></div>
+      </div>
+      <div id="dice-result" class="dice-result">Rolling...</div>
+    </div>
+
+    <div id="deck-builder-modal" class="deck-builder-modal" role="dialog" aria-modal="true" aria-labelledby="deck-builder-title" hidden>
+      <div class="deck-builder-content">
+        <div class="deck-builder-header">
+          <div>
+            <h2 id="deck-builder-title">Build your deck</h2>
+            <p id="deck-builder-faction" class="deck-builder-faction"></p>
+          </div>
+          <strong id="deck-builder-counter" class="deck-builder-counter" aria-live="polite"></strong>
+        </div>
+        <div id="deck-builder-cards" class="deck-builder-cards"></div>
+        <p id="deck-builder-error" class="error-message" role="alert"></p>
+        <div class="deck-builder-actions">
+          <button id="deck-builder-reset" class="field-btn secondary-button" type="button">Reset deck</button>
+          <div class="deck-builder-actions-right">
+            <button id="deck-builder-cancel" class="field-btn secondary-button" type="button">Cancel</button>
+            <button id="deck-builder-confirm" class="field-btn start-button" type="button" disabled>Save deck</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="smack-modal" class="smack-modal" hidden>
+      <h2>Choose a Smack</h2>
+      <div id="smack-options" class="smack-options"></div>
+      <button id="close-smack" class="field-btn secondary-button" type="button">Cancel</button>
+    </div>
+    <div id="spell-modal" class="spell-modal" role="dialog" aria-modal="true" aria-labelledby="spell-modal-title" hidden>
+      <h2 id="spell-modal-title">Choose cards</h2>
+      <p id="spell-modal-hint"></p>
+      <div id="spell-options" class="spell-options"></div>
+      <div class="spell-modal-actions">
+        <button id="cancel-spell-choice" class="field-btn secondary-button" type="button">Cancel</button>
+        <button id="confirm-spell-choice" class="field-btn start-button" type="button">Resolve spell</button>
+      </div>
+    </div>
+    <div id="modal-backdrop" class="modal-backdrop" hidden></div>
+  </main>
+  <aside id="match-hud" class="match-hud" aria-label="Player status" hidden>
+    <div id="card-preview" class="card-preview" hidden></div>
+    <div id="net-banner" class="net-banner" role="status" hidden></div>
+    <div class="top-player-hud">
+      <div id="opponent-info" class="player-info player2-info"></div>
+      <div class="turn-info">
+        <span id="turn-label"></span>
+        <strong id="active-player"></strong>
+        <span id="turn-instruction"></span>
+      </div>
+    </div>
+    <div class="bottom-player-hud">
+      <div id="active-player-info" class="player-info player1-info"></div>
+      <div class="deck-wizard-container">
+        <div class="deck-pile">
+          <button id="draw-deck" class="deck-card-back" type="button">
+            <img src="art/card-back.png" alt="">
+            <span id="deck-count" class="deck-count"></span>
+          </button>
+          <span>Deck</span>
+        </div>
+        <div class="deck-pile">
+          <div class="discard-card-back">
+            <img src="art/card-back.png" alt="">
+            <span id="discard-count" class="deck-count"></span>
+          </div>
+          <span>Discard</span>
+        </div>
+        <div class="deck-details">
+          <span id="draw-hint"></span>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <section id="entry-screen" class="entry-screen" aria-labelledby="entry-title">
+    <form class="entry-card" autocomplete="off">
+      <h1 id="entry-title">Lil' Guys</h1>
+      <h2>Test Login</h2>
+      <label for="test-user">Username</label>
+      <input id="test-user" name="username" value="guest" autocomplete="username">
+      <label for="test-password">Password</label>
+      <input id="test-password" name="password" type="password" value="playtest" autocomplete="current-password">
+      <p>Click the table to enter</p>
+    </form>
+  </section>
+</body>
+</html>

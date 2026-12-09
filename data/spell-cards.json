@@ -1,0 +1,459 @@
+{
+  "schemaVersion": 1,
+  "batch": "spell-cards-001",
+  "notes": [
+    "Faction was not supplied, so all spells are Any-faction.",
+    "Artwork is stored under art/spells and referenced by relative paths.",
+    "Monster evo:true is treated as tier 2 for the tier-search and Spider Web effects because the catalogs do not include a separate tier field.",
+    "Luck changes are stored on cards, but Luck-based combat rules are not active yet."
+  ],
+  "cards": [
+    {
+      "id": "spell-archery",
+      "name": "Archery",
+      "faction": "any",
+      "type": "spell",
+      "cost": 0,
+      "description": "Set each opposing monster's Luck to 1.",
+      "art": "art/spells/spell-archery.png",
+      "effect": {
+        "type": "setEnemyLuck",
+        "amount": 1
+      }
+    },
+    {
+      "id": "spell-double",
+      "name": "Double",
+      "faction": "any",
+      "type": "spell",
+      "cost": 5,
+      "description": "If you have fewer than 2 monsters in play, take another turn after this one.",
+      "art": "art/spells/spell-double.png",
+      "effect": {
+        "type": "extraTurnIfFewerThanMonsters",
+        "count": 2
+      }
+    },
+    {
+      "id": "spell-sprout",
+      "name": "Sprout",
+      "faction": "any",
+      "type": "spell",
+      "cost": 1,
+      "description": "Your monsters gain +5 health.",
+      "art": "art/spells/spell-sprout.png",
+      "effect": {
+        "type": "buffAllHealth",
+        "amount": 5
+      }
+    },
+    {
+      "id": "spell-bruised",
+      "name": "Bruised",
+      "faction": "any",
+      "type": "spell",
+      "cost": 2,
+      "description": "If your wizard is below half health, your monsters gain +5 attack and +5 health.",
+      "art": "art/spells/spell-bruised.png",
+      "effect": {
+        "type": "buffAllStatsIfLowHealth",
+        "threshold": 0.5,
+        "amount": 5
+      }
+    },
+    {
+      "id": "spell-coin-flip",
+      "name": "Coin Flip",
+      "faction": "any",
+      "type": "spell",
+      "cost": 0,
+      "description": "Flip a coin; if heads, block the opponent's next spell.",
+      "art": "art/spells/spell-coin-flip.png",
+      "effect": {
+        "type": "blockNextSpell",
+        "coinFlip": true
+      }
+    },
+    {
+      "id": "spell-die-alien",
+      "name": "Die Alien",
+      "faction": "any",
+      "type": "spell",
+      "cost": 0,
+      "description": "Reroll your current magic die and update your remaining magic.",
+      "art": "art/spells/spell-die-alien.png",
+      "effect": {
+        "type": "rerollOwnMagicDie"
+      }
+    },
+    {
+      "id": "spell-split",
+      "name": "Split",
+      "faction": "any",
+      "type": "spell",
+      "cost": 1,
+      "description": "Halve an opposing monster's current attack and health.",
+      "art": "art/spells/spell-split.png",
+      "effect": {
+        "type": "halveEnemyMonsterStats"
+      }
+    },
+    {
+      "id": "spell-jailed",
+      "name": "Jailed",
+      "faction": "any",
+      "type": "spell",
+      "cost": 3,
+      "description": "Flip a coin for each opposing monster; heads prevents that monster from attacking next turn.",
+      "art": "art/spells/spell-jailed.png",
+      "effect": {
+        "type": "coinFlipSkipEnemyAttacksNextTurn"
+      }
+    },
+    {
+      "id": "spell-breaking-news",
+      "name": "Breaking News",
+      "faction": "any",
+      "type": "spell",
+      "cost": 0,
+      "description": "Flip a coin; on heads, search your deck for a card, put it in your hand, and shuffle.",
+      "art": "art/spells/spell-breaking-news.png",
+      "effect": {
+        "type": "searchDeckOnCoinFlip"
+      }
+    },
+    {
+      "id": "spell-crystal-ball",
+      "name": "Crystal Ball",
+      "faction": "any",
+      "type": "spell",
+      "cost": 0,
+      "description": "Block the opponent's next spell.",
+      "art": "art/spells/spell-crystal-ball.png",
+      "effect": {
+        "type": "blockNextSpell",
+        "coinFlip": false
+      }
+    },
+    {
+      "id": "spell-teru-teru-bozu",
+      "name": "Teru Teru Bōzu",
+      "faction": "any",
+      "type": "spell",
+      "cost": 2,
+      "description": "Return an opposing monster to its owner's hand.",
+      "art": "art/spells/spell-teru-teru-bozu.png",
+      "effect": {
+        "type": "returnEnemyMonsterToHand"
+      }
+    },
+    {
+      "id": "spell-theft",
+      "name": "Theft",
+      "faction": "any",
+      "type": "spell",
+      "cost": 0,
+      "description": "The opponent discards a random card.",
+      "art": "art/spells/spell-theft.png",
+      "effect": {
+        "type": "discardOpponentCard"
+      }
+    },
+    {
+      "id": "spell-fluoride-stare",
+      "name": "Fluoride Stare",
+      "faction": "any",
+      "type": "spell",
+      "cost": 1,
+      "description": "The opponent has 2 less magic on their next turn.",
+      "art": "art/spells/spell-fluoride-stare.png",
+      "effect": {
+        "type": "reduceEnemyNextTurnMagic",
+        "amount": 2
+      }
+    },
+    {
+      "id": "spell-sardines",
+      "name": "Sardines",
+      "faction": "any",
+      "type": "spell",
+      "cost": 1,
+      "description": "Deal 1 damage to the opposing wizard for each card in your hand.",
+      "art": "art/spells/spell-sardines.png",
+      "effect": {
+        "type": "damageEnemyHeroPerHandCard",
+        "amount": 1
+      }
+    },
+    {
+      "id": "spell-abduction",
+      "name": "Abduction",
+      "faction": "any",
+      "type": "spell",
+      "cost": 1,
+      "description": "Move one of your monsters to another lane, swapping if occupied.",
+      "art": "art/spells/spell-abduction.png",
+      "effect": {
+        "type": "rearrangeFriendlyMonsters"
+      }
+    },
+    {
+      "id": "spell-elation",
+      "name": "Elation",
+      "faction": "any",
+      "type": "spell",
+      "cost": 6,
+      "description": "Restore your wizard to starting health.",
+      "art": "art/spells/spell-elation.png",
+      "effect": {
+        "type": "fullyHealHero"
+      }
+    },
+    {
+      "id": "spell-sleight-of-hand",
+      "name": "Sleight of Hand",
+      "faction": "any",
+      "type": "spell",
+      "cost": 2,
+      "description": "Each player shuffles their hand into their deck, then draws 4 cards.",
+      "art": "art/spells/spell-sleight-of-hand.png",
+      "effect": {
+        "type": "handsToDeckDrawBoth",
+        "amount": 4
+      }
+    },
+    {
+      "id": "spell-avatar",
+      "name": "Avatar",
+      "faction": "any",
+      "type": "spell",
+      "cost": 2,
+      "description": "Give one of your monsters +5 attack and +5 health.",
+      "art": "art/spells/spell-avatar.png",
+      "effect": {
+        "type": "buffFriendlyMonsterStats",
+        "amount": 5
+      }
+    },
+    {
+      "id": "spell-tiered",
+      "name": "Tiered",
+      "faction": "any",
+      "type": "spell",
+      "cost": 1,
+      "description": "Search your deck for an evolution monster, add it to your hand, and shuffle.",
+      "art": "art/spells/spell-tiered.png",
+      "effect": {
+        "type": "searchDeckForTierTwoMonster",
+        "implementationStatus": "active"
+      }
+    },
+    {
+      "id": "spell-gravitational-pull",
+      "name": "Gravitational Pull",
+      "faction": "any",
+      "type": "spell",
+      "cost": 1,
+      "description": "Occupy an empty monster lane with this spell as a 0 attack, 10 health monster that cannot gain stats.",
+      "art": "art/spells/spell-gravitational-pull.png",
+      "effect": {
+        "type": "createLaneBlocker",
+        "health": 10
+      }
+    },
+    {
+      "id": "spell-frog-eggs",
+      "name": "Frog Eggs",
+      "faction": "any",
+      "type": "spell",
+      "cost": 0,
+      "description": "Choose a card in your discard pile and shuffle it into your deck.",
+      "art": "art/spells/spell-frog-eggs.png",
+      "effect": {
+        "type": "returnDiscardCardToDeck"
+      }
+    },
+    {
+      "id": "spell-sleep-paralysis",
+      "name": "Sleep Paralysis",
+      "faction": "any",
+      "type": "spell",
+      "cost": 5,
+      "description": "Disable the opponent's character passive for the rest of the game.",
+      "art": "art/spells/spell-sleep-paralysis.png",
+      "effect": {
+        "type": "disableOpponentPassive"
+      }
+    },
+    {
+      "id": "spell-trapped",
+      "name": "Trapped",
+      "faction": "any",
+      "type": "spell",
+      "cost": 3,
+      "description": "Destroy an opposing monster.",
+      "art": "art/spells/spell-trapped.png",
+      "effect": {
+        "type": "killEnemyMonster"
+      }
+    },
+    {
+      "id": "spell-iron-maiden",
+      "name": "Iron Maiden",
+      "faction": "any",
+      "type": "spell",
+      "cost": 6,
+      "description": "A friendly monster cannot be defeated by ordinary damage; explicit kill effects still defeat it.",
+      "art": "art/spells/spell-iron-maiden.png",
+      "effect": {
+        "type": "protectFriendlyMonsterFromLethal"
+      }
+    },
+    {
+      "id": "spell-enhanced-limb",
+      "name": "Enhanced Limb",
+      "faction": "any",
+      "type": "spell",
+      "cost": 2,
+      "description": "Give one of your monsters +5 attack.",
+      "art": "art/spells/spell-enhanced-limb.png",
+      "effect": {
+        "type": "buffFriendlyMonsterAttack",
+        "amount": 5
+      }
+    },
+    {
+      "id": "spell-palm-scan",
+      "name": "Palm Scan",
+      "faction": "any",
+      "type": "spell",
+      "cost": 0,
+      "description": "Destroy an opposing building.",
+      "art": "art/spells/spell-palm-scan.png",
+      "effect": {
+        "type": "destroyEnemyBuilding"
+      }
+    },
+    {
+      "id": "spell-two-guys-in-a-trench-coat",
+      "name": "Two Guys in a Trench Coat",
+      "faction": "any",
+      "type": "spell",
+      "cost": 2,
+      "description": "Defeat one of your monsters and add its current attack and health to another friendly monster.",
+      "art": "art/spells/spell-two-guys-in-a-trench-coat.png",
+      "effect": {
+        "type": "sacrificeFriendlyMonsterForStats"
+      }
+    },
+    {
+      "id": "spell-blindfolded",
+      "name": "Blindfolded",
+      "faction": "any",
+      "type": "spell",
+      "cost": 3,
+      "description": "Ignore Luck effects for the rest of this turn.",
+      "art": "art/spells/spell-blindfolded.png",
+      "effect": {
+        "type": "ignoreLuckThisTurn"
+      }
+    },
+    {
+      "id": "spell-spider-web",
+      "name": "Spider Web",
+      "faction": "any",
+      "type": "spell",
+      "cost": 3,
+      "description": "The opponent cannot play tier 2 (evolution) monsters for the rest of the game.",
+      "art": "art/spells/spell-spider-web.png",
+      "effect": {
+        "type": "preventTierTwoOpponentCards"
+      }
+    },
+    {
+      "id": "spell-snatched",
+      "name": "Snatched",
+      "faction": "any",
+      "type": "spell",
+      "cost": 1,
+      "description": "Swap the lanes of two opposing monsters.",
+      "art": "art/spells/spell-snatched.png",
+      "effect": {
+        "type": "swapEnemyMonsters"
+      }
+    },
+    {
+      "id": "spell-resuscitate",
+      "name": "Resuscitate",
+      "faction": "any",
+      "type": "spell",
+      "cost": 5,
+      "description": "Put every card in your discard pile into your hand.",
+      "art": "art/spells/spell-resuscitate.png",
+      "effect": {
+        "type": "returnAllDiscardToHand"
+      }
+    },
+    {
+      "id": "spell-disguise",
+      "name": "Disguise",
+      "faction": "any",
+      "type": "spell",
+      "cost": 6,
+      "description": "Gain the opponent's character passive in addition to your own for the rest of the game.",
+      "art": "art/spells/spell-disguise.png",
+      "effect": {
+        "type": "copyOpponentPassive"
+      }
+    },
+    {
+      "id": "spell-shadow-puppet",
+      "name": "Shadow Puppet",
+      "faction": "any",
+      "type": "spell",
+      "cost": 3,
+      "description": "Copy one friendly monster's Smack ability onto another friendly monster.",
+      "art": "art/spells/spell-shadow-puppet.png",
+      "effect": {
+        "type": "copyFriendlyMonsterSmack"
+      }
+    },
+    {
+      "id": "spell-volcano",
+      "name": "Volcano",
+      "faction": "any",
+      "type": "spell",
+      "cost": 4,
+      "description": "Destroy all opposing buildings.",
+      "art": "art/spells/spell-volcano.png",
+      "effect": {
+        "type": "destroyEnemyBuildings"
+      }
+    },
+    {
+      "id": "spell-boot",
+      "name": "Boot",
+      "faction": "any",
+      "type": "spell",
+      "cost": 1,
+      "description": "Reset an opposing monster's attack and health to its printed stats.",
+      "art": "art/spells/spell-boot.png",
+      "effect": {
+        "type": "resetEnemyMonster"
+      }
+    },
+    {
+      "id": "spell-card-question",
+      "name": "Card?",
+      "faction": "any",
+      "type": "spell",
+      "cost": 0,
+      "description": "Discard any number of other cards from your hand; gain 5 wizard health for each card discarded.",
+      "art": "art/spells/spell-card-question.png",
+      "effect": {
+        "type": "discardCardsForHeroHealth",
+        "amount": 5
+      }
+    }
+  ]
+}
