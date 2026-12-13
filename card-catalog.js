@@ -17,6 +17,7 @@
       id: card.catalogId,
       printedId: card.printedId,
       name: card.name,
+      rarity: card.rarity,
       faction: card.faction.toLowerCase() === "any" ? "any" : card.faction.toLowerCase(),
       type: "monster",
       cost: card.cost,

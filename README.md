@@ -1,6 +1,6 @@
 # Lil' Guys
 
-A self-contained, local, two-player hot-seat card game with the Aquatic, Forest, and Spirit factions.
+A browser card game with online and local hot-seat play and persistent accounts.
 
 ## Run it
 
@@ -9,18 +9,23 @@ From PowerShell:
 ```powershell
 Set-Location "C:\Users\Jackson C\Downloads\CardWarsOriginal-latest\CardWarsOriginal-latest\PlaytestPrototype"
 npm install
-py tools\serve.py
+$env:DATABASE_URL = "postgresql://USER:PASSWORD@HOST:5432/DATABASE"
+npm start
 ```
 
-Open <http://localhost:8000> in a browser. Keep the terminal running while you play; stop it with Ctrl+C. The preview server re-exports the saved Blender scene before every page load. Save your `.blend` edits and reload the page to see them.
+Use a persistent PostgreSQL database, such as Render Postgres, and set `DATABASE_URL` to its connection string on Render. Render's `RENDER_EXTERNAL_URL` supplies the public origin; set `PUBLIC_ORIGIN` instead if using a custom domain. Configure a verified proxy or edge rate limiter as described in the deployment notes below. Open <http://localhost:8001> locally and keep the server running while you play. The game server supplies both the account API and the website; a static-only server cannot log players in. The older `tools\serve.py` preview re-exports the Blender scene, but does not provide accounts.
 
-The browser presentation uses Three.js while the game engine remains unchanged. The browser cannot load `.blend` files directly; the preview server runs the exporter to create the GLB and placement metadata that the game uses. To regenerate them manually, run:
+**Security:** the two requested development accounts have publicly known passwords and can be accessed by anyone. They have no administrative privileges, but should not be treated as private accounts. See [account deployment notes](./server/ACCOUNTS.md) for session, proxy, rate-limiting, and testing details.
+
+The browser presentation uses Three.js while the game engine remains unchanged. The browser cannot load `.blend` files directly. After editing a Blender scene, regenerate the GLBs and placement metadata with:
 
 ```powershell
 & "C:\Program Files\Blender Foundation\Blender 4.4\blender.exe" --background --python tools\export-scene.py
 ```
 
-The exporter reads `assets\Blender\scene.blend` by default, plus `person.blend` and `die.blend` from the same folder. Set `LIL_GUYS_SCENE_PATH` before starting the preview server to use a different scene file. It hides the `Plane.007` board marker from the rendered scene, places two player models at opposite table ends, and writes the scene, roll-die GLBs, and placement metadata under `assets\web`. The saved Blender `Light` object's position drives the browser's warm point light; exported meshes cast and receive soft shadows from it. The browser applies a Three.js toon material to the exported 3D objects; the supplied Blender shader uses Eevee-only `Shader to RGB` nodes, so its appearance is approximated rather than exported directly. The opening camera starts 55% of the way from the board center toward the active Blender camera, is clamped inside the floor bounds, and aims at the board; `Empty` guides the elevated board-view destination, and `Cube.011` is the coffee table raycast target.
+The exporter reads `assets\Blender\scene.blend` by default, plus `person.blend` and `die.blend` from the same folder. Set `LIL_GUYS_SCENE_PATH` before starting the preview server to use a different scene file. It hides the `Plane.007` board marker from the rendered scene, places two player models at opposite table ends, and writes the scene, roll-die GLBs, and placement metadata under `assets\web`. It also exports each wizard model (`banana`, `duck`, `dunce`, `gourd`, `trucker`, `wiz` as `wizard`, `worm`) to `assets\web\wizards\<id>.glb`; the browser swaps the across-the-table stand-in for the model matching the opponent's selected wizard. The saved Blender `Light` object's position drives the browser's warm point light; exported meshes cast and receive soft shadows from it. The browser applies a Three.js toon material to the exported 3D objects; the supplied Blender shader uses Eevee-only `Shader to RGB` nodes, so its appearance is approximated rather than exported directly. The opening camera starts 55% of the way from the board center toward the active Blender camera, is clamped inside the floor bounds, and aims at the board; `Empty` guides the elevated board-view destination, and `Cube.011` is the coffee table raycast target.
+
+The 3D room uses ambient occlusion for contact shadows and an ordered dithering post-processing shader. Their settings can be adjusted in `scene-view.js`; the separate card interface and die overlay stay crisp.
 
 ## Play
 
@@ -35,13 +40,7 @@ The match is local hot-seat unless you play online (below): pass the screen afte
 
 ## Online multiplayer
 
-Start the match server next to the static preview server (`npm install` once for the `ws` dependency):
-
-```powershell
-npm run server      # ws://localhost:8001 (set PORT to change it)
-```
-
-After the login click, the lobby offers **Create Room** (shows a 5-character code to share), **Join Room**, and **Play locally (hot-seat)** for the single-player flow. Invalid codes, full rooms, and an opponent leaving the lobby all show a message. Once both players are in the room, each picks only their own faction, wizard and deck and clicks **Ready**; the match starts when both are ready. To connect to a server on another host, open the page with `?server=ws://HOST:8001`.
+After signing in and choosing a starter deck, click the table to open the lobby. It offers **Create Room** (shows a 5-character code to share), **Join Room**, and **Play locally (hot-seat)**. Invalid codes, full rooms, and an opponent leaving the lobby all show a message. Once both players are in the room, each picks only their own faction, wizard and deck and clicks **Ready**; the match starts when both are ready. Online sessions and game connections use the same origin.
 
 - **Authority:** `server/game-room.js` runs the same `game-engine.js` rules on the server, as the single source of truth (mirroring the reference game's server-held state). Clients only send actions (roll, draw, play, Smack, building action, end turn); the server checks seat, turn and roll, then broadcasts new snapshots.
 - **Hidden information:** each client receives its own hand and a sorted copy of its own deck; the opponent's hand and both deck orders are sent as counts only. The turn roll and magic stay hidden until the active player rolls.
@@ -50,7 +49,9 @@ After the login click, the lobby offers **Create Room** (shows a 5-character cod
 
 ## Decks, cards, and artwork
 
-Use **Edit deck** during match setup to build a custom 25-card deck from the selected faction's card pool. The editor shows card artwork without repeating its printed name, stats, or ability text. Cards marked **Any faction** are available to every faction. Trucker also allows monsters from any faction in the deck; those off-faction monsters still need Tackle Shop's lane permission to be played. Tackle Shop likewise allows off-faction monsters in the deck. Other card types remain faction-restricted. Factions with fewer than 25 eligible unique cards allow duplicates up to the deck size; otherwise the copy limit is four. Each faction has a preset deck assembled from the real monster, building, and spell catalogs. **Reset deck** restores that faction's preset list. Custom decks stay selected for a new match until changed.
+Create an account or log in before entering the game. New accounts receive Banana and Gourd, then choose one permanent 25-card starter deck; its cards and the deck are saved to the account. Click the card box in the opening scene to browse your collection and card details. Rarity is shown as unspecified where the catalog does not provide it. Future card grants can use the persisted collection without implementing pack openings now.
+
+Use **Edit deck** during match setup to build a custom 25-card deck from the selected faction's card pool. The signed-in player's wizard and card quantities are restricted to their collection; online submissions are also checked by the server. In local hot-seat play the second player uses the unrestricted local setup. The starter deck persists across logins; custom edits currently remain for the browser session only. Cards marked **Any faction** are available to every faction. Trucker also allows monsters from any faction in the deck; those off-faction monsters still need Tackle Shop's lane permission to be played. Other card types remain faction-restricted. Factions with fewer than 25 eligible unique cards allow duplicates up to the deck size; otherwise the copy limit is four. For the signed-in player, **Reset deck** restores their saved starter deck for its faction.
 
 Edit [`cards.json`](./cards.json) to change the rules, faction presets, and the wizard roster. Card definitions are kept in the monster, building, and spell catalogs; the base `cards` list is empty. Wizard passives are selected separately from factions and are not included in a deck. The seven supplied wizards are Gourd, Worm, Wizard, Banana, Dunce, Duck, and Trucker; the three generic sample choices have been removed. Banana permanently gives friendly monsters +1 attack at each of your turn starts; Dunce gives each played monster +1 Luck; Trucker allows off-faction monsters during deck building. Luck-based combat remains deferred, and a cross-faction monster still needs Tackle Shop to be played. Card names remain in the data for identification but are not repeated as visible text; the artwork carries the printed name and rules. Each card has an `id`, `name`, `faction`, `type`, `cost`, `description`, and `art` path. Monsters also use `attack` and `health`; buildings may define a lane `aura`; cards may have a `smack`; monsters may have an `onPlay` effect; spells have an `effect`. Artwork is optional. Add PNGs under [`art/`](./art/README.md), then point `art` to a path relative to this folder. The supplied deck and discard back is [`art/card-back.png`](./art/card-back.png); player stats use text labels for Wiz Health, Magic, and Cards.
 

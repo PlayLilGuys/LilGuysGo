@@ -6,6 +6,20 @@
     match: document.getElementById("match"),
     matchHud: document.getElementById("match-hud"),
     entryScreen: document.getElementById("entry-screen"),
+    accountForm: document.getElementById("account-form"),
+    accountLogin: document.getElementById("account-login"),
+    accountStarter: document.getElementById("account-starter"),
+    accountReady: document.getElementById("account-ready"),
+    accountUsername: document.getElementById("account-username"),
+    accountPassword: document.getElementById("account-password"),
+    accountRegister: document.getElementById("account-register"),
+    accountLogout: document.getElementById("account-logout"),
+    accountWelcome: document.getElementById("account-welcome"),
+    accountError: document.getElementById("account-error"),
+    collectionModal: document.getElementById("collection-modal"),
+    collectionCards: document.getElementById("collection-cards"),
+    collectionDetails: document.getElementById("collection-details"),
+    collectionClose: document.getElementById("collection-close"),
     playerOneFaction: document.getElementById("player-one-faction"),
     playerTwoFaction: document.getElementById("player-two-faction"),
     playerOneCharacter: document.getElementById("player-one-character"),
@@ -80,6 +94,8 @@
 
   let definition;
   let state;
+  let account = null;
+  let accountBusy = false;
   let selectedHandIndex = null;
   let previewTarget = null;
   let draggedHandIndex = null;
@@ -137,6 +153,136 @@
     })[character]);
   }
 
+  async function accountRequest(path, body) {
+    const options = body === undefined ? {} : {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    };
+    const response = await fetch(path, options);
+    if (!response.headers.get("content-type")?.includes("application/json")) {
+      throw new Error("The account service is unavailable. Start the game server and try again.");
+    }
+    const result = await response.json();
+    if (!response.ok) {
+      throw new Error(result.error || `Account request failed (HTTP ${response.status}).`);
+    }
+    return result;
+  }
+
+  function displayAccount(user) {
+    account = user;
+    const ready = Boolean(user && user.starterCompleted);
+    elements.accountLogin.hidden = Boolean(user);
+    elements.accountStarter.hidden = !user || ready;
+    elements.accountReady.hidden = !ready;
+    elements.accountLogout.hidden = !user;
+    elements.accountForm.classList.toggle("is-ready", ready);
+    elements.accountWelcome.textContent = user ? `Welcome, ${user.username}` : "";
+    elements.accountPassword.value = "";
+    customDecks = [null, null];
+    if (definition) {
+      renderFactionChoices();
+    }
+  }
+
+  async function performAccountAction(path, body) {
+    if (accountBusy) {
+      return;
+    }
+    accountBusy = true;
+    elements.accountError.textContent = "";
+    for (const button of elements.accountForm.querySelectorAll("button")) {
+      button.disabled = true;
+    }
+    try {
+      const result = await accountRequest(path, body);
+      displayAccount(result.user);
+    } catch (error) {
+      elements.accountError.textContent = error.message;
+    } finally {
+      accountBusy = false;
+      for (const button of elements.accountForm.querySelectorAll("button")) {
+        button.disabled = false;
+      }
+    }
+  }
+
+  function validateOwnership(characterId, cards) {
+    if (!account || !account.starterCompleted) {
+      return "Log in and choose a starter deck first.";
+    }
+    if (!account.collection.wizards.includes(characterId)) {
+      return "You do not own that wizard.";
+    }
+    const counts = deckCountsFromList(cards);
+    for (const [id, count] of counts) {
+      if (count > (account.collection.cards[id] || 0)) {
+        return "Your deck contains cards you do not own.";
+      }
+    }
+    return "";
+  }
+
+  function openCollection() {
+    if (!account || !account.starterCompleted) {
+      return;
+    }
+    const wizards = account.collection.wizards.map((id) => ({
+      kind: "wizard", id, count: 1, data: characterById.get(id)
+    }));
+    const cards = Object.entries(account.collection.cards).flatMap(([id, count]) => {
+      const variants = (account.collection.variants || []).filter((variant) => variant.id === id);
+      const items = variants.map((variant) => ({
+        kind: "card", id, count: variant.count, rarity: variant.rarity, data: cardById.get(id)
+      }));
+      const unspecified = count - variants.reduce((sum, variant) => sum + variant.count, 0);
+      if (unspecified > 0) {
+        items.push({ kind: "card", id, count: unspecified, rarity: null, data: cardById.get(id) });
+      }
+      return items;
+    });
+    const items = [...wizards, ...cards];
+    elements.collectionCards.innerHTML = items.map((item, index) => {
+      const name = item.data ? item.data.name : item.id;
+      const image = item.data && item.data.art
+        ? `<img src="${escapeHtml(item.data.art)}" alt="">`
+        : "";
+      const rarity = item.rarity || (item.data && item.data.rarity) || "Unspecified";
+      return `<button type="button" class="collection-card" data-collection-index="${index}" aria-label="${escapeHtml(name)}, ${escapeHtml(rarity)}">
+        ${image}<span>${escapeHtml(name)} ×${item.count}</span></button>`;
+    }).join("");
+    elements.collectionCards.onclick = (event) => {
+      const button = event.target.closest("[data-collection-index]");
+      if (!button) return;
+      const item = items[Number(button.dataset.collectionIndex)];
+      const card = item.data;
+      if (!card) {
+        elements.collectionDetails.textContent = `Card details unavailable: ${item.id}`;
+        return;
+      }
+      const image = card.art ? `<img src="${escapeHtml(card.art)}" alt="">` : "";
+      elements.collectionDetails.innerHTML = `${image}<h3>${escapeHtml(card.name)}</h3>
+        <p>Type: ${escapeHtml(item.kind === "wizard" ? "Wizard" : card.type)}</p>
+        <p>Rarity: ${escapeHtml(item.rarity || card.rarity || "Unspecified")}</p>
+        <p>Owned: ${item.count}</p>
+        ${card.cost === undefined ? "" : `<p>Cost: ${escapeHtml(card.cost)}</p>`}
+        ${card.attack === undefined ? "" : `<p>Attack: ${escapeHtml(card.attack)}</p>`}
+        ${card.health === undefined ? "" : `<p>Health: ${escapeHtml(card.health)}</p>`}
+        <p>${escapeHtml(card.description || "")}</p>`;
+    };
+    elements.collectionDetails.textContent = "Select a card.";
+    elements.entryScreen.hidden = true;
+    elements.collectionModal.hidden = false;
+    elements.collectionClose.focus();
+  }
+
+  function closeCollection() {
+    elements.collectionModal.hidden = true;
+    elements.entryScreen.hidden = false;
+    sceneView.closeStorage();
+  }
+
   function activePlayerIndex() {
     return state.currentPlayer;
   }
@@ -172,10 +318,17 @@
     ).join("");
     elements.playerOneFaction.innerHTML = optionMarkup;
     elements.playerTwoFaction.innerHTML = optionMarkup;
-    elements.playerOneCharacter.innerHTML = characterMarkup;
+    elements.playerOneCharacter.innerHTML = definition.characters
+      .filter((character) => account && account.collection.wizards.includes(character.id))
+      .map((character) => `<option value="${escapeHtml(character.id)}">${escapeHtml(character.name)}</option>`)
+      .join("");
     elements.playerTwoCharacter.innerHTML = characterMarkup;
     elements.playerTwoFaction.selectedIndex = Math.min(1, definition.factions.length - 1);
     elements.playerTwoCharacter.selectedIndex = Math.min(1, definition.characters.length - 1);
+    if (account && account.deck) {
+      elements.playerOneFaction.value = account.deck.faction;
+      customDecks[0] = { factionId: account.deck.faction, cards: account.deck.cards.slice() };
+    }
     updateFactionDetails();
   }
 
@@ -220,9 +373,13 @@
   function selectedDeck(playerIndex) {
     const factionId = factionForPlayerIndex(playerIndex);
     const customDeck = customDecks[playerIndex];
-    return customDeck && customDeck.factionId === factionId
-      ? customDeck.cards.slice()
-      : factionDeckList(factionId);
+    if (customDeck && customDeck.factionId === factionId) {
+      return customDeck.cards.slice();
+    }
+    if (playerIndex === 0 && account && !account.isDev) {
+      return account.deck && account.deck.faction === factionId ? account.deck.cards.slice() : [];
+    }
+    return factionDeckList(factionId);
   }
 
   function renderDeckSummaries() {
@@ -264,9 +421,11 @@
         cardsById.set(cardId, cardById.get(cardId));
       }
     }
-    const cards = Array.from(cardsById.values());
+    const cards = Array.from(cardsById.values()).filter((card) =>
+      playerIndex !== 0 || !account || account.isDev || (account.collection.cards[card.id] || 0) > 0
+    );
     const total = deckBuilderList().length;
-    const maxCopies = cards.length < definition.rules.deckSize
+    const maxCopies = cardsById.size < definition.rules.deckSize
       ? definition.rules.deckSize
       : definition.rules.maxCopies;
     const maxed = total >= definition.rules.deckSize;
@@ -276,6 +435,8 @@
     elements.deckBuilderCounter.classList.toggle("complete", total === definition.rules.deckSize);
     elements.deckBuilderCards.innerHTML = cards.map((card) => {
       const count = deckBuilderCounts.get(card.id) || 0;
+      const owned = playerIndex === 0 && account && !account.isDev
+        ? account.collection.cards[card.id] || 0 : Infinity;
       const needsTackleShop = card.type === "monster" && card.faction !== factionId &&
         card.faction !== "any" && !ignoresMonsterFactions && !hasTackleShop;
       const factionLocked = card.faction !== factionId && card.faction !== "any" &&
@@ -290,7 +451,7 @@
             aria-label="Remove one ${escapeHtml(card.name)}" ${count === 0 ? "disabled" : ""}>−</button>
           <output aria-label="${escapeHtml(card.name)} count">${count}</output>
           <button type="button" data-deck-action="add" data-card-id="${escapeHtml(card.id)}"
-            aria-label="Add one ${escapeHtml(card.name)}" ${count >= maxCopies || maxed || factionLocked || needsTackleShop ? "disabled" : ""}>+</button>
+            aria-label="Add one ${escapeHtml(card.name)}" ${count >= owned || count >= maxCopies || maxed || factionLocked || needsTackleShop ? "disabled" : ""}>+</button>
         </div>
       </article>`;
     }).join("");
@@ -328,6 +489,10 @@
       const factions = [elements.playerOneFaction.value, elements.playerTwoFaction.value];
       const characters = [elements.playerOneCharacter.value, elements.playerTwoCharacter.value];
       const decks = [selectedDeck(0), selectedDeck(1)];
+      const ownershipError = validateOwnership(characters[0], decks[0]);
+      if (ownershipError) {
+        throw new Error(ownershipError);
+      }
       for (let index = 0; index < factions.length; index += 1) {
         const errors = CardGame.validateDeckList(
           definition,
@@ -372,13 +537,18 @@
     elements.gameMessage.classList.remove("show");
   }
 
+  let sceneView = null;
+
   async function loadSceneView() {
     try {
       const { createSceneView } = await import("./scene-view.js");
-      await createSceneView(() => {
+      sceneView = await createSceneView(() => {
         elements.entryScreen.hidden = true;
         showLobby();
-      });
+      }, openCollection, () => Boolean(definition && account && account.starterCompleted && !accountBusy));
+      if (state) {
+        sceneView.setOpponentCharacter(state.players[1 - state.currentPlayer].character.id);
+      }
     } catch (error) {
       elements.loadError.textContent = `Could not load the 3D tabletop: ${error.message}`;
     }
@@ -562,6 +732,9 @@
     elements.opponentInfo.dataset.playerIndex = String(opponentIndex);
     elements.activePlayerInfo.dataset.playerIndex = String(state.currentPlayer);
     elements.opponentInfo.innerHTML = renderPlayerInfo(opponentIndex, false);
+    if (sceneView) {
+      sceneView.setOpponentCharacter(state.players[opponentIndex].character.id);
+    }
     elements.activePlayerInfo.innerHTML = renderPlayerInfo(state.currentPlayer, true);
     elements.characterPanel.innerHTML = `
       ${player.character.art
@@ -1432,7 +1605,10 @@
 
   function resetDeckBuilder() {
     const factionId = factionForPlayerIndex(deckBuilderPlayer);
-    deckBuilderCounts = deckCountsFromList(factionDeckList(factionId));
+    const cards = deckBuilderPlayer === 0 && account && !account.isDev
+      ? (account.deck && account.deck.faction === factionId ? account.deck.cards : [])
+      : factionDeckList(factionId);
+    deckBuilderCounts = deckCountsFromList(cards);
     renderDeckBuilder();
   }
 
@@ -1440,6 +1616,11 @@
     const factionId = factionForPlayerIndex(deckBuilderPlayer);
     const characterId = characterForPlayerIndex(deckBuilderPlayer);
     const cardIds = deckBuilderList();
+    const ownershipError = deckBuilderPlayer === 0 && validateOwnership(characterId, cardIds);
+    if (ownershipError) {
+      elements.deckBuilderError.textContent = ownershipError;
+      return;
+    }
     const errors = CardGame.validateDeckList(definition, factionId, cardIds, characterId);
     if (errors.length) {
       elements.deckBuilderError.textContent = errors.join(" ");
@@ -1539,14 +1720,6 @@
   }
 
   function netUrl() {
-    const custom = new URLSearchParams(window.location.search).get("server");
-    if (custom) {
-      return custom;
-    }
-    // Local dev serves the page on :8000 with the match server on :8001; hosted, both share one origin.
-    if (window.location.port === "8000") {
-      return `ws://${window.location.hostname}:8001`;
-    }
     const scheme = window.location.protocol === "https:" ? "wss" : "ws";
     return `${scheme}://${window.location.host}`;
   }
@@ -1667,6 +1840,11 @@
     const faction = elements.playerOneFaction.value;
     const character = elements.playerOneCharacter.value;
     const deck = selectedDeck(0);
+    const ownershipError = validateOwnership(character, deck);
+    if (ownershipError) {
+      elements.setupError.textContent = ownershipError;
+      return;
+    }
     const errors = CardGame.validateDeckList(definition, faction, deck, character);
     if (errors.length) {
       elements.setupError.textContent = errors.join(" ");
@@ -1765,6 +1943,67 @@
     render();
   }
 
+  function initializeAnimatedTitle() {
+    const letterSequence = ['L', 'i', 'l', 'G', 'u', 'y', 's'];
+    const frameCounts = {
+      'L': 6,
+      'i': 8,
+      'l': 6,
+      'G': 7,
+      'u': 6,
+      'y': 6,
+      's': 8
+    };
+    
+    const slots = document.querySelectorAll('.letter-slot');
+    const frameStates = letterSequence.map(() => 1);
+    
+    // Staggered update intervals - each letter updates at different times (much much slower now)
+    const updateIntervals = [1200, 1400, 950, 1300, 1150, 1050, 1250];
+    
+    function createUpdateFunction(index) {
+      return function updateFrame() {
+        const slot = slots[index];
+        const letter = letterSequence[index];
+        const frameCount = frameCounts[letter];
+        const currentFrame = frameStates[index];
+        
+        // Clear existing images
+        const oldImg = slot.querySelector('img');
+        if (oldImg) {
+          oldImg.remove();
+        }
+        
+        // Create new image with current frame
+        const img = document.createElement('img');
+        const letterLower = letter.toLowerCase();
+        img.src = `./assets/PNG/Letters/${letter}/${letterLower}${currentFrame}.png`;
+        img.alt = letter;
+        
+        // Add active class
+        img.classList.add('active');
+        
+        slot.appendChild(img);
+        
+        // Increment frame counter, loop back to 1 when reaching max
+        frameStates[index]++;
+        if (frameStates[index] > frameCount) {
+          frameStates[index] = 1;
+        }
+        
+        // Schedule next update with staggered timing
+        setTimeout(updateFrame, updateIntervals[index]);
+      };
+    }
+    
+    // Start each letter's animation with its own timing
+    letterSequence.forEach((_, index) => {
+      const updateFrame = createUpdateFunction(index);
+      // Initial delay to stagger the starts
+      setTimeout(updateFrame, updateIntervals[index] * 0.5);
+    });
+  }
+
   function handleNetMessage(message) {
     switch (message.type) {
       case "joined":
@@ -1853,6 +2092,39 @@
   elements.leaveRoom.addEventListener("click", leaveOnlineRoom);
   elements.playLocal.addEventListener("click", showLocalSetup);
 
+  elements.accountForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    performAccountAction("/api/login", {
+      username: elements.accountUsername.value,
+      password: elements.accountPassword.value
+    });
+  });
+  elements.accountRegister.addEventListener("click", () => {
+    if (!elements.accountUsername.reportValidity() || !elements.accountPassword.reportValidity()) {
+      return;
+    }
+    performAccountAction("/api/register", {
+      username: elements.accountUsername.value,
+      password: elements.accountPassword.value
+    });
+  });
+  elements.accountStarter.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-starter]");
+    if (button) {
+      performAccountAction("/api/starter", { faction: button.dataset.starter });
+    }
+  });
+  elements.accountLogout.addEventListener("click", () => performAccountAction("/api/logout", {}));
+  document.getElementById("lobby-logout").addEventListener("click", async () => {
+    try {
+      await accountRequest("/api/logout", {});
+      window.location.reload();
+    } catch (error) {
+      elements.lobbyError.textContent = error.message;
+    }
+  });
+  elements.collectionClose.addEventListener("click", closeCollection);
+
   async function loadCardData() {
     try {
       const paths = [
@@ -1914,7 +2186,11 @@
   elements.modalBackdrop.addEventListener("click", closeOpenModal);
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
-      closePreview();
+      if (!elements.collectionModal.hidden) {
+        closeCollection();
+      } else {
+        closePreview();
+      }
     }
   });
   elements.deckBuilderCards.addEventListener("click", updateDeckBuilderCount);
@@ -1926,6 +2202,15 @@
   elements.opponentInfo.addEventListener("dragover", handleHeroDragOver);
   elements.opponentInfo.addEventListener("drop", handleHeroDrop);
 
-  loadCardData();
-  loadSceneView();
+  initializeAnimatedTitle();
+  (async () => {
+    await loadCardData();
+    try {
+      const result = await accountRequest("/api/session");
+      displayAccount(result.user);
+    } catch (error) {
+      elements.accountError.textContent = `Could not check your account: ${error.message}`;
+    }
+    await loadSceneView();
+  })();
 })();

@@ -18,6 +18,7 @@ EXPORT_PATHS = (
     PROJECT_DIR / "assets" / "web" / "lil-guys-room.glb",
     PROJECT_DIR / "assets" / "web" / "roll-die.glb",
     PROJECT_DIR / "assets" / "web" / "scene-config.json",
+    PROJECT_DIR / "assets" / "web" / "wizards" / "wizard.glb",
 )
 EXPORT_SCRIPT = PROJECT_DIR / "tools" / "export-scene.py"
 EXPORT_LOCK = threading.Lock()

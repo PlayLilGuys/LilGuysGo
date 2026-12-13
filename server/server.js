@@ -6,6 +6,9 @@ const path = require("node:path");
 const { randomBytes } = require("node:crypto");
 const { WebSocketServer } = require("ws");
 const { Room, loadDefinition } = require("./game-room.js");
+const { AccountStore, assertOwnership } = require("./accounts.js");
+const { createAccountHandler, createRateLimiter, sameOrigin, tokenFromRequest, json, publicOrigin } = require("./account-http.js");
+const { createProxyPolicy } = require("./proxy.js");
 
 const PORT = Number(process.env.PORT || 8001);
 const RECONNECT_GRACE_MS = Number(process.env.RECONNECT_GRACE_MS || 60000);
@@ -13,6 +16,8 @@ const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
 const definition = loadDefinition();
 const rooms = new Map();
+const proxy = { ...createProxyPolicy(), publicOrigin: publicOrigin() };
+const store = new AccountStore(process.env.DATABASE_URL, definition);
 
 function makeCode() {
   for (;;) {
@@ -153,8 +158,13 @@ function handleMessage(client, message) {
       break;
     }
     case "rejoin": {
+      if (client.room) {
+        send(client, { type: "error", code: "rejoin-failed", message: "Leave your current room first." });
+        break;
+      }
       const room = rooms.get(String(message.code || "").toUpperCase());
-      const seat = room ? room.seats.findIndex((entry) => entry && entry.token === message.token) : -1;
+      const seat = room ? room.seats.findIndex((entry) =>
+        entry && entry.token === message.token && entry.client.accountId === client.accountId) : -1;
       if (seat < 0) {
         send(client, { type: "error", code: "rejoin-failed", message: "That session has expired." });
         break;
@@ -222,8 +232,22 @@ const MIME = {
 const PUBLIC_ENTRIES = new Set(["index.html", "app.js", "game-engine.js", "card-catalog.js", "scene-view.js",
   "styles.css", "cards.json", "art", "data", "assets", "node_modules"]);
 
-const httpServer = http.createServer((req, res) => {
-  const urlPath = decodeURIComponent((req.url || "/").split("?")[0]);
+const wss = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
+const accountHandler = createAccountHandler(store, (token) => {
+  if (!token) return;
+  for (const ws of wss.clients) {
+    if (ws.sessionToken === token) ws.close(1008, "Session ended.");
+  }
+}, proxy);
+const httpServer = http.createServer(async (req, res) => {
+  if (await accountHandler(req, res)) return;
+  let urlPath;
+  try {
+    urlPath = decodeURIComponent((req.url || "/").split("?")[0]);
+  } catch {
+    json(res, 400, { error: "Invalid URL." });
+    return;
+  }
   if (urlPath === "/healthz") {
     res.writeHead(200, { "Content-Type": "text/plain" });
     res.end("ok");
@@ -251,35 +275,90 @@ const httpServer = http.createServer((req, res) => {
   });
 });
 
-const wss = new WebSocketServer({ server: httpServer, maxPayload: 64 * 1024 });
-httpServer.listen(PORT);
+const allowUpgrade = createRateLimiter(120, 15 * 60 * 1000);
+httpServer.on("upgrade", async (req, socket, head) => {
+  const reject = (status, text) => {
+    if (!socket.destroyed) socket.end(`HTTP/1.1 ${status} ${text}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
+  };
+  if (!sameOrigin(req, proxy)) return reject(403, "Forbidden");
+  if (!allowUpgrade(proxy.clientIp(req))) return reject(429, "Too Many Requests");
+  const token = tokenFromRequest(req);
+  try {
+    const identity = await store.withAuthorizedSession(token, (account) => account);
+    if (socket.destroyed) return;
+    wss.handleUpgrade(req, socket, head, (ws) => {
+      ws.sessionToken = token;
+      wss.emit("connection", ws, req, identity);
+    });
+  } catch (error) {
+    if (!error.status) console.error("WebSocket authentication failed:", error);
+    reject(error.status || 500, error.status === 401 ? "Unauthorized" : error.status === 403 ? "Forbidden" : "Internal Server Error");
+  }
+});
 
-wss.on("connection", (ws) => {
-  const client = { ws, room: null, seat: null, token: randomBytes(12).toString("hex") };
+wss.on("connection", (ws, req, identity) => {
+  const client = { ws, room: null, seat: null, token: randomBytes(24).toString("hex"), accountId: identity.id };
+  let queue = Promise.resolve();
+  let pending = 0;
+  const allowMessage = createRateLimiter(240, 60 * 1000);
+  let expiryTimer;
+  function scheduleExpiry() {
+    const remaining = new Date(identity.expiresAt).getTime() - Date.now();
+    if (remaining <= 0) return ws.close(1008, "Session expired.");
+    expiryTimer = setTimeout(scheduleExpiry, Math.min(remaining, 2147483647));
+  }
+  scheduleExpiry();
   ws.on("message", (data) => {
-    let message;
-    try {
-      message = JSON.parse(data.toString());
-    } catch (error) {
-      send(client, { type: "error", message: "Malformed message." });
+    if (pending >= 32 || !allowMessage("socket")) {
+      ws.close(1008, "Too many messages.");
       return;
     }
-    if (!message || typeof message !== "object") {
-      return;
-    }
-    try {
-      handleMessage(client, message);
-    } catch (error) {
-      send(client, { type: "error", message: error.message });
-    }
+    pending += 1;
+    queue = queue.then(async () => {
+      if (ws.readyState !== 1) return;
+      let message;
+      try {
+        message = JSON.parse(data.toString());
+      } catch {
+        send(client, { type: "error", message: "Malformed message." });
+        return;
+      }
+      if (!message || typeof message !== "object" || Array.isArray(message)) return;
+      try {
+        await store.withAuthorizedSession(ws.sessionToken, (account) => {
+          if (account.id !== client.accountId) throw new Error("Session changed.");
+          try {
+            if (message.type === "setup") assertOwnership(account.user, message.setup);
+            handleMessage(client, message);
+          } catch (error) {
+            send(client, { type: "error", message: error.message });
+          }
+        });
+      } catch (error) {
+        if (error.status === 401 || error.status === 403 || error.message === "Session changed.") {
+          ws.close(1008, "Session ended.");
+        } else {
+          console.error("WebSocket account check failed:", error);
+          ws.close(1011, "Server error.");
+        }
+      }
+    }).catch((error) => {
+      console.error("WebSocket message failed:", error);
+      ws.close(1011, "Server error.");
+    }).finally(() => { pending -= 1; });
   });
   ws.on("close", () => {
+    clearTimeout(expiryTimer);
     if (client.room && client.room.seats[client.seat] && client.room.seats[client.seat].client === client) {
       handleDisconnect(client);
     }
   });
 });
 
-wss.on("listening", () => {
-  console.log(`Lil' Guys multiplayer server listening on ws://localhost:${PORT}`);
+store.init().then(() => {
+  httpServer.listen(PORT, () => console.log(`Lil' Guys multiplayer server listening on port ${PORT}`));
+}).catch(async (error) => {
+  console.error("Account database initialization failed:", error.message);
+  await store.close();
+  process.exitCode = 1;
 });

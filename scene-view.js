@@ -5,14 +5,22 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
+import { SSAOPass } from "three/addons/postprocessing/SSAOPass.js";
 import { FXAAShader } from "three/addons/shaders/FXAAShader.js";
 
 const MODEL_URL = "assets/web/lil-guys-room.glb";
 const DIE_MODEL_URL = "assets/web/roll-die.glb";
 const CONFIG_URL = "assets/web/scene-config.json";
+const WIZARD_MODEL_DIRECTORY = "assets/web/wizards/";
+const WIZARD_IDS = ["gourd", "worm", "wizard", "banana", "dunce", "duck", "trucker"];
+const WIZARD_SCALE = 1.4;
+const WIZARD_LIFT = 2.2;
+const WIZARD_LIFT_OVERRIDES = { trucker: 1.2 };
 const TRANSITION_DURATION = 2200;
 const TABLE_OBJECT_NAME = "coffee_table";
+const STORAGE_OBJECT_NAME = "Cube.017";
 const MATCH_CAMERA_FOV = 48;
+const OPENING_REFERENCE_ASPECT = 16 / 9;
 
 function vectorFrom(values) {
   return new THREE.Vector3(values[0], values[1], values[2]);
@@ -69,7 +77,9 @@ function createToonMaterial(material, gradientMap) {
   return toonMaterial;
 }
 
-export async function createSceneView(onEnter) {
+// onEnter() and onStorage() run after their camera transitions; canInteract() gates both.
+// The returned closeStorage() reverses an opening or open storage view.
+export async function createSceneView(onEnter, onStorage, canInteract = () => true) {
   const host = document.getElementById("scene-host");
   const setup = document.getElementById("setup");
   const match = document.getElementById("match");
@@ -140,7 +150,19 @@ export async function createSceneView(onEnter) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color("#283136");
   scene.add(gltf.scene);
-  scene.add(new THREE.HemisphereLight(0xffe6cc, 0x59432f, 0.8));
+  // Match exported node names, not generated primitive names or unrelated mesh-data names.
+  let storageObject = null;
+  gltf.scene.traverse((object) => {
+    const nodeIndex = gltf.parser.associations.get(object)?.nodes;
+    if (nodeIndex !== undefined &&
+        gltf.parser.json.nodes[nodeIndex]?.name === STORAGE_OBJECT_NAME) {
+      storageObject = object;
+    }
+  });
+  if (!storageObject) {
+    console.warn(`Storage interaction unavailable: scene object "${STORAGE_OBJECT_NAME}" was not exported.`);
+  }
+  scene.add(new THREE.HemisphereLight(0xffe6cc, 0x59432f, 0.55));
   const lampLight = new THREE.PointLight(0xffd1a1, 80, 30, 2);
   lampLight.position.copy(vectorFrom(config.lighting.lampPosition));
   lampLight.castShadow = true;
@@ -148,7 +170,7 @@ export async function createSceneView(onEnter) {
   lampLight.shadow.camera.near = 0.1;
   lampLight.shadow.camera.far = 36;
   lampLight.shadow.bias = -0.00015;
-  lampLight.shadow.normalBias = 0.025;
+  lampLight.shadow.normalBias = 0.008;
   lampLight.shadow.radius = 4;
   scene.add(lampLight);
   gltf.scene.traverse((object) => {
@@ -177,7 +199,8 @@ export async function createSceneView(onEnter) {
   dieOverlayScene.add(dieModel);
 
   const camera = new THREE.PerspectiveCamera(44, 1, 0.1, 160);
-  const cameraStartFov = camera.fov;
+  const defaultCameraStartFov = camera.fov;
+  let cameraStartFov = defaultCameraStartFov;
   const cameraStart = vectorFrom(config.camera.start);
   const cameraDestination = vectorFrom(config.camera.destination);
   const boardTarget = vectorFrom(config.camera.lookAt);
@@ -191,6 +214,28 @@ export async function createSceneView(onEnter) {
   const cameraDestinationRotation = camera.quaternion.clone();
   camera.position.copy(cameraStart);
   camera.quaternion.copy(cameraStartRotation);
+
+  let storageCameraPosition = null;
+  let storageCameraRotation = null;
+  if (storageObject) {
+    gltf.scene.updateMatrixWorld(true);
+    const storageBounds = new THREE.Box3().setFromObject(storageObject);
+    const storageSphere = storageBounds.getBoundingSphere(new THREE.Sphere());
+    const startDistance = cameraStart.distanceTo(storageSphere.center);
+    if (storageBounds.isEmpty() || !Number.isFinite(storageSphere.radius) ||
+        storageSphere.radius <= 0 || startDistance <= storageSphere.radius) {
+      console.warn(`Storage interaction unavailable: "${STORAGE_OBJECT_NAME}" has invalid bounds.`);
+      storageObject = null;
+    } else {
+      const direction = cameraStart.clone().sub(storageSphere.center).normalize();
+      const distance = Math.min(startDistance * 0.8, storageSphere.radius * 3);
+      storageCameraPosition = storageSphere.center.clone().addScaledVector(direction, distance);
+      const lookAt = new THREE.Matrix4().lookAt(
+        storageCameraPosition, storageSphere.center, new THREE.Vector3(0, 1, 0)
+      );
+      storageCameraRotation = new THREE.Quaternion().setFromRotationMatrix(lookAt);
+    }
+  }
 
   const width = Math.max(1, host.clientWidth);
   const height = Math.max(1, host.clientHeight);
@@ -271,6 +316,12 @@ export async function createSceneView(onEnter) {
   composer.setPixelRatio(webglRenderer.getPixelRatio());
   composer.setSize(width, height);
   composer.addPass(new RenderPass(scene, camera));
+  const ambientOcclusionPass = new SSAOPass(scene, camera, width, height, 16);
+  ambientOcclusionPass.normalMaterial.side = THREE.DoubleSide;
+  ambientOcclusionPass.kernelRadius = 0.9;
+  ambientOcclusionPass.minDistance = 0.0001;
+  ambientOcclusionPass.maxDistance = 0.008;
+  composer.addPass(ambientOcclusionPass);
   const normalRenderTarget = new THREE.WebGLRenderTarget(
     Math.floor(width * webglRenderer.getPixelRatio()),
     Math.floor(height * webglRenderer.getPixelRatio())
@@ -286,7 +337,25 @@ export async function createSceneView(onEnter) {
   normalRenderTarget.depthTexture.format = THREE.DepthFormat;
   normalRenderTarget.depthTexture.minFilter = THREE.NearestFilter;
   normalRenderTarget.depthTexture.magFilter = THREE.NearestFilter;
-  const normalMaterial = new THREE.MeshNormalMaterial();
+  const normalMaterial = new THREE.ShaderMaterial({
+    side: THREE.DoubleSide,
+    uniforms: { flatten: { value: 0 } },
+    vertexShader: `
+      varying vec3 vNormal;
+      void main() {
+        vNormal = normalize(normalMatrix * normal);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform float flatten;
+      varying vec3 vNormal;
+      void main() {
+        vec3 normal = normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0);
+        gl_FragColor = vec4(mix(normal * 0.5 + 0.5, vec3(0.5, 0.5, 1.0), flatten), mix(1.0, 0.5, flatten));
+      }
+    `
+  });
   const edgeDetectPass = new ShaderPass({
     uniforms: {
       tDiffuse: { value: null },
@@ -319,6 +388,7 @@ export async function createSceneView(onEnter) {
         vec4 sceneColor = texture2D(tDiffuse, vUv);
         float centerDepth = texture2D(tDepth, vUv).x;
         vec3 centerNormal = texture2D(tNormal, vUv).xyz * 2.0 - 1.0;
+        bool centerFlat = abs(texture2D(tNormal, vUv).a - 0.5) < 0.1;
         float depthDelta = 0.0;
         float normalDelta = 0.0;
 
@@ -329,8 +399,12 @@ export async function createSceneView(onEnter) {
             }
             vec2 offset = vec2(float(x), float(y)) / resolution;
             float sampleDepth = texture2D(tDepth, vUv + offset).x;
-            vec3 sampleNormal = texture2D(tNormal, vUv + offset).xyz * 2.0 - 1.0;
-            depthDelta = max(depthDelta, abs(centerDepth - sampleDepth));
+            vec4 sampleNormalData = texture2D(tNormal, vUv + offset);
+            vec3 sampleNormal = sampleNormalData.xyz * 2.0 - 1.0;
+            bool sameFlatObject = centerFlat && abs(sampleNormalData.a - 0.5) < 0.1;
+            if (!sameFlatObject) {
+              depthDelta = max(depthDelta, abs(centerDepth - sampleDepth));
+            }
             normalDelta = max(normalDelta, length(centerNormal - sampleNormal));
           }
         }
@@ -374,6 +448,40 @@ export async function createSceneView(onEnter) {
   const fxaaPass = new ShaderPass(FXAAShader);
   composer.addPass(fxaaPass);
   composer.addPass(new OutputPass());
+  const ditheringPass = new ShaderPass({
+    uniforms: {
+      tDiffuse: { value: null },
+      pixelSize: { value: 2 },
+      colorSteps: { value: 15 }
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D tDiffuse;
+      uniform float pixelSize;
+      uniform float colorSteps;
+      varying vec2 vUv;
+
+      float bayer2(vec2 position) {
+        vec2 cell = mod(position, 2.0);
+        return cell.y < 1.0 ? cell.x * 2.0 : 3.0 - cell.x * 2.0;
+      }
+
+      void main() {
+        vec4 color = texture2D(tDiffuse, vUv);
+        vec2 pixel = floor(gl_FragCoord.xy / pixelSize);
+        float threshold = (4.0 * bayer2(pixel) + bayer2(floor(pixel / 2.0)) + 0.5) / 16.0;
+        vec3 dithered = floor(clamp(color.rgb, 0.0, 1.0) * colorSteps + threshold) / colorSteps;
+        gl_FragColor = vec4(dithered, color.a);
+      }
+    `
+  });
+  composer.addPass(ditheringPass);
 
   const updateDieOverlay = () => {
     const bounds = rollButton.getBoundingClientRect();
@@ -398,10 +506,33 @@ export async function createSceneView(onEnter) {
   let entered = false;
   let transitionStart = 0;
   let transitionActive = false;
+  let storageState = "idle";
+  let storageProgress = 0;
+  let storageTransitionFrom = 0;
+  const startStorageTransition = (state) => {
+    storageState = state;
+    storageTransitionFrom = storageProgress;
+    transitionStart = performance.now();
+    host.style.cursor = "default";
+  };
+  const closeStorage = () => {
+    if (storageState === "opening" || storageState === "open") {
+      startStorageTransition("closing");
+    }
+  };
   const resize = () => {
     const viewportWidth = Math.max(1, window.innerWidth);
     const viewportHeight = Math.max(1, window.innerHeight);
     camera.aspect = viewportWidth / viewportHeight;
+    // Keep the storage box in the opening view on narrow screens.
+    const openingAspect = storageObject && typeof onStorage === "function"
+      ? Math.min(camera.aspect, OPENING_REFERENCE_ASPECT)
+      : OPENING_REFERENCE_ASPECT;
+    cameraStartFov = THREE.MathUtils.radToDeg(2 * Math.atan(
+      Math.tan(THREE.MathUtils.degToRad(defaultCameraStartFov) / 2) *
+      OPENING_REFERENCE_ASPECT / openingAspect
+    ));
+    if (!entered && !transitionActive) camera.fov = cameraStartFov;
     camera.updateProjectionMatrix();
     webglRenderer.setSize(viewportWidth, viewportHeight);
     composer.setSize(viewportWidth, viewportHeight);
@@ -552,22 +683,34 @@ export async function createSceneView(onEnter) {
   window.addEventListener("resize", resize);
   resize();
 
-  const tableIntersections = (event) => {
+  const sceneIntersections = (event) => {
     const bounds = webglRenderer.domElement.getBoundingClientRect();
     pointer.set(
       ((event.clientX - bounds.left) / bounds.width) * 2 - 1,
       -((event.clientY - bounds.top) / bounds.height) * 2 + 1
     );
     raycaster.setFromCamera(pointer, camera);
-    return raycaster.intersectObject(gltf.scene, true)
-      .some((hit) => findAncestor(hit.object, TABLE_OBJECT_NAME));
+    return raycaster.intersectObject(gltf.scene, true);
   };
+  const hitsStorage = (hits) => storageObject && typeof onStorage === "function" &&
+    hits.some((hit) => {
+      for (let object = hit.object; object; object = object.parent) {
+        if (object === storageObject) return true;
+      }
+      return false;
+    });
 
   const handlePointerUp = (event) => {
-    if (entered || transitionActive || event.button !== 0 || entryCard.contains(event.target)) {
+    if (entered || transitionActive || storageState !== "idle" || event.button !== 0 ||
+        entryCard.contains(event.target) || !canInteract()) {
       return;
     }
-    if (!tableIntersections(event)) {
+    const hits = sceneIntersections(event);
+    if (hitsStorage(hits)) {
+      startStorageTransition("opening");
+      return;
+    }
+    if (!hits.some((hit) => findAncestor(hit.object, TABLE_OBJECT_NAME))) {
       return;
     }
     entered = true;
@@ -577,10 +720,14 @@ export async function createSceneView(onEnter) {
   window.addEventListener("pointerup", handlePointerUp);
 
   const handlePointerMove = (event) => {
-    if (entered || entryCard.contains(event.target)) {
+    if (entered || transitionActive || storageState !== "idle" ||
+        entryCard.contains(event.target) || !canInteract()) {
+      host.style.cursor = "default";
       return;
     }
-    host.style.cursor = tableIntersections(event) ? "pointer" : "default";
+    const hits = sceneIntersections(event);
+    host.style.cursor = hitsStorage(hits) || hits.some((hit) => findAncestor(hit.object, TABLE_OBJECT_NAME))
+      ? "pointer" : "default";
   };
   window.addEventListener("pointermove", handlePointerMove);
 
@@ -601,6 +748,18 @@ export async function createSceneView(onEnter) {
         resizeBoard();
         onEnter();
       }
+    } else if (storageState === "opening" || storageState === "closing") {
+      const destination = storageState === "opening" ? 1 : 0;
+      const duration = TRANSITION_DURATION * Math.abs(destination - storageTransitionFrom);
+      const progress = duration ? Math.min((time - transitionStart) / duration, 1) : 1;
+      storageProgress = THREE.MathUtils.lerp(storageTransitionFrom, destination, progress);
+      const eased = 0.5 - Math.cos(storageProgress * Math.PI) * 0.5;
+      camera.position.lerpVectors(cameraStart, storageCameraPosition, eased);
+      camera.quaternion.slerpQuaternions(cameraStartRotation, storageCameraRotation, eased);
+      if (progress === 1) {
+        storageState = destination ? "open" : "idle";
+        if (destination) onStorage();
+      }
     } else if (entered) {
       camera.fov = MATCH_CAMERA_FOV;
       camera.position.copy(cameraDestination);
@@ -619,6 +778,8 @@ export async function createSceneView(onEnter) {
       webglRenderer.setRenderTarget(previousRenderTarget);
     }
 
+    ambientOcclusionPass.ssaoMaterial.uniforms.cameraProjectionMatrix.value.copy(camera.projectionMatrix);
+    ambientOcclusionPass.ssaoMaterial.uniforms.cameraInverseProjectionMatrix.value.copy(camera.projectionMatrixInverse);
     composer.render();
     cssRenderer.render(scene, camera);
     updateDieOverlay();
@@ -626,7 +787,117 @@ export async function createSceneView(onEnter) {
   };
   requestAnimationFrame(animate);
 
+  const standInGroups = [1, 2].map((number) => {
+    const meshes = [];
+    gltf.scene.traverse((object) => {
+      if (object.isMesh && object.name.startsWith(`Player_${number}_`)) {
+        meshes.push(object);
+      }
+    });
+    const box = new THREE.Box3();
+    for (const mesh of meshes) {
+      box.expandByObject(mesh);
+    }
+    return { meshes, box };
+  }).filter((group) => group.meshes.length && !group.box.isEmpty());
+  const opponentStandIn = standInGroups.reduce((farthest, group) => {
+    const distance = (candidate) => candidate.box.getCenter(new THREE.Vector3())
+      .distanceTo(cameraDestination);
+    return !farthest || distance(group) > distance(farthest) ? group : farthest;
+  }, null);
+  const wizardModelCache = new Map();
+  let opponentWizard = null;
+  let opponentWizardId = null;
+  const loadWizardModel = (characterId) => {
+    if (!wizardModelCache.has(characterId)) {
+      wizardModelCache.set(
+        characterId,
+        new GLTFLoader().loadAsync(`${WIZARD_MODEL_DIRECTORY}${characterId}.glb`)
+      );
+    }
+    return wizardModelCache.get(characterId);
+  };
+  const setOpponentCharacter = async (characterId) => {
+    if (!opponentStandIn || !characterId || characterId === opponentWizardId) {
+      return;
+    }
+    opponentWizardId = characterId;
+    let wizardGltf;
+    try {
+      wizardGltf = await loadWizardModel(characterId);
+    } catch (error) {
+      console.warn(`No wizard model for "${characterId}".`, error);
+      return;
+    }
+    if (opponentWizardId !== characterId) {
+      return;
+    }
+    const asset = wizardGltf.scene.clone(true);
+    applyToonMaterials(asset);
+    asset.traverse((object) => {
+      if (object.isMesh) {
+        object.castShadow = true;
+        object.receiveShadow = true;
+        // Skip facet-crease outlines on wizards; only silhouette/depth edges remain.
+        object.onBeforeRender = (_renderer, _scene, _camera, _geometry, material) => {
+          if (material === normalMaterial) {
+            normalMaterial.uniforms.flatten.value = 1;
+            normalMaterial.uniformsNeedUpdate = true;
+          }
+        };
+        object.onAfterRender = (_renderer, _scene, _camera, _geometry, material) => {
+          if (material === normalMaterial) {
+            normalMaterial.uniforms.flatten.value = 0;
+            normalMaterial.uniformsNeedUpdate = true;
+          }
+        };
+      }
+    });
+    const standInBox = opponentStandIn.box;
+    const standInCenter = standInBox.getCenter(new THREE.Vector3());
+    const towardBoard = vectorFrom(config.board.center).sub(standInCenter);
+    // Wizard models are authored facing +X.
+    asset.rotation.y = Math.atan2(-towardBoard.z, towardBoard.x);
+    const wizard = new THREE.Group();
+    wizard.add(asset);
+    wizard.updateMatrixWorld(true);
+    const bounds = new THREE.Box3().setFromObject(wizard);
+    const modelHeight = bounds.max.y - bounds.min.y;
+    if (!modelHeight) {
+      return;
+    }
+    wizard.scale.setScalar(((standInBox.max.y - standInBox.min.y) / modelHeight) * WIZARD_SCALE);
+    wizard.updateMatrixWorld(true);
+    const scaledBounds = new THREE.Box3().setFromObject(wizard);
+    const scaledCenter = scaledBounds.getCenter(new THREE.Vector3());
+    wizard.position.set(
+      standInCenter.x - scaledCenter.x,
+      standInBox.min.y - scaledBounds.min.y + (WIZARD_LIFT_OVERRIDES[characterId] ?? WIZARD_LIFT),
+      standInCenter.z - scaledCenter.z
+    );
+    if (opponentWizard) {
+      scene.remove(opponentWizard);
+    }
+    opponentWizard = wizard;
+    scene.add(wizard);
+    for (const mesh of opponentStandIn.meshes) {
+      mesh.visible = false;
+    }
+    webglRenderer.shadowMap.needsUpdate = true;
+  };
+
+  for (const group of standInGroups) {
+    if (group !== opponentStandIn) {
+      for (const mesh of group.meshes) {
+        mesh.visible = false;
+      }
+    }
+  }
+  setOpponentCharacter(WIZARD_IDS[Math.floor(Math.random() * WIZARD_IDS.length)]);
+
   return {
+    setOpponentCharacter,
+    closeStorage,
     dispose() {
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointerup", handlePointerUp);
@@ -635,6 +906,7 @@ export async function createSceneView(onEnter) {
       window.removeEventListener("pointermove", handleScenePointerMove, true);
       window.removeEventListener("pointerup", handleScenePointerUp, true);
       resizeObserver.disconnect();
+      ambientOcclusionPass.dispose();
       composer.dispose();
       normalRenderTarget.dispose();
       normalMaterial.dispose();

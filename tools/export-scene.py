@@ -13,6 +13,17 @@ SCENE_PATH = Path(os.environ.get("LIL_GUYS_SCENE_PATH", str(BLENDER_DIR / "scene
 PERSON_PATH = BLENDER_DIR / "person.blend"
 DIE_PATH = BLENDER_DIR / "die.blend"
 OUTPUT_DIR = PROJECT_DIR / "assets" / "web"
+WIZARD_OUTPUT_DIR = OUTPUT_DIR / "wizards"
+# Character id (cards.json) -> source blend file
+WIZARD_MODELS = {
+    "banana": "banana.blend",
+    "duck": "duck.blend",
+    "dunce": "dunce.blend",
+    "gourd": "gourd.blend",
+    "trucker": "trucker.blend",
+    "wizard": "wiz.blend",
+    "worm": "worm.blend",
+}
 MODEL_PATH = OUTPUT_DIR / "lil-guys-room.glb"
 DIE_MODEL_PATH = OUTPUT_DIR / "roll-die.glb"
 CONFIG_PATH = OUTPUT_DIR / "scene-config.json"
@@ -111,6 +122,33 @@ def export_die():
         export_image_format="AUTO",
     )
     print(f"Exported {DIE_MODEL_PATH}")
+
+
+def export_wizards():
+    WIZARD_OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    for character_id, blend_name in WIZARD_MODELS.items():
+        source = BLENDER_DIR / blend_name
+        if not source.is_file():
+            raise FileNotFoundError(f"Wizard model not found: {source}")
+
+        bpy.ops.wm.open_mainfile(filepath=str(source))
+        meshes = [obj for obj in bpy.data.objects if obj.type == "MESH"]
+        if not meshes:
+            raise RuntimeError(f"No meshes found in {source}.")
+        for obj in bpy.data.objects:
+            obj.select_set(obj.type == "MESH")
+        bpy.context.view_layer.objects.active = meshes[0]
+        destination = WIZARD_OUTPUT_DIR / f"{character_id}.glb"
+        bpy.ops.export_scene.gltf(
+            filepath=str(destination),
+            export_format="GLB",
+            use_selection=True,
+            export_apply=True,
+            export_cameras=False,
+            export_lights=False,
+            export_image_format="AUTO",
+        )
+        print(f"Exported {destination}")
 
 
 def main():
@@ -220,6 +258,7 @@ def main():
     print(f"Exported {MODEL_PATH}")
     print(f"Wrote {CONFIG_PATH}")
     export_die()
+    export_wizards()
 
 
 if __name__ == "__main__":

@@ -38,6 +38,7 @@
           <button id="join-room" class="field-btn start-button" type="button">Join Room</button>
         </div>
         <button id="play-local" class="field-btn" type="button">Play locally (hot-seat)</button>
+        <button id="lobby-logout" class="field-btn" type="button">Log out</button>
       </div>
       <div id="lobby-room" class="lobby-room" hidden>
         <p class="lobby-label">Room code</p>
@@ -197,15 +198,57 @@
     </div>
   </aside>
   <section id="entry-screen" class="entry-screen" aria-labelledby="entry-title">
-    <form class="entry-card" autocomplete="off">
-      <h1 id="entry-title">Lil' Guys</h1>
-      <h2>Test Login</h2>
-      <label for="test-user">Username</label>
-      <input id="test-user" name="username" value="guest" autocomplete="username">
-      <label for="test-password">Password</label>
-      <input id="test-password" name="password" type="password" value="playtest" autocomplete="current-password">
-      <p>Click the table to enter</p>
+    <form class="entry-card" id="account-form">
+      <div id="animated-title" class="animated-title" aria-label="Lil Guys">
+        <div class="letter-slot" id="letter-0"></div>
+        <div class="letter-slot" id="letter-1"></div>
+        <div class="letter-slot" id="letter-2"></div>
+        <div class="letter-slot" id="letter-3"></div>
+        <div class="letter-slot" id="letter-4"></div>
+        <div class="letter-slot" id="letter-5"></div>
+        <div class="letter-slot" id="letter-6"></div>
+      </div>
+      <div id="account-login">
+        <h2 id="entry-title">Log in or create an account</h2>
+        <label for="account-username">Username</label>
+        <input id="account-username" name="username" autocomplete="username" required>
+        <label for="account-password">Password</label>
+        <input id="account-password" name="password" type="password" autocomplete="current-password" required>
+        <div class="account-actions">
+          <button class="field-btn" type="submit">Log in</button>
+          <button class="field-btn" id="account-register" type="button">Create account</button>
+        </div>
+        <p>New accounts: 3–24 letters, numbers or underscores; password at least 8 characters.</p>
+      </div>
+      <div id="account-starter" hidden>
+        <h2>Choose your starter deck</h2>
+        <p>Choose once: your 25-card deck joins your collection.</p>
+        <div class="account-actions">
+          <button class="field-btn" type="button" data-starter="forest">Forest</button>
+          <button class="field-btn" type="button" data-starter="aquatic">Aquatic</button>
+          <button class="field-btn" type="button" data-starter="spirit">Spirit</button>
+        </div>
+      </div>
+      <div id="account-ready" hidden>
+        <h2 id="account-welcome"></h2>
+        <p>Click the table to play or the card box to browse your collection.</p>
+      </div>
+      <p id="account-error" class="error-message" role="alert"></p>
+      <button id="account-logout" class="field-btn" type="button" hidden>Log out</button>
     </form>
+  </section>
+  <section id="collection-modal" class="collection-modal" role="dialog" aria-modal="true" aria-labelledby="collection-title" hidden>
+    <div class="collection-content">
+      <div class="collection-header">
+        <h2 id="collection-title">Your collection</h2>
+        <button id="collection-close" class="field-btn" type="button">Close</button>
+      </div>
+      <p>Select a card to see its details and rarity.</p>
+      <div class="collection-layout">
+        <div id="collection-cards" class="collection-cards"></div>
+        <div id="collection-details" class="collection-details" aria-live="polite">Select a card.</div>
+      </div>
+    </div>
   </section>
 </body>
 </html>
